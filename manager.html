@@ -738,6 +738,30 @@
       .grp-panel { padding: 16px; }
     }
 
+    /* ── Roster tab ─────────────────────────────────────── */
+    .roster-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 18px 24px 14px; border-bottom: 1px solid var(--border); }
+    .roster-search { flex: 1; min-width: 160px; }
+    .roster-filter { flex: none; min-width: 130px; }
+    .roster-count { font-size: 0.8rem; color: var(--muted); white-space: nowrap; margin-left: auto; }
+    .roster-list { padding: 12px 24px 32px; display: flex; flex-direction: column; gap: 6px; }
+    .roster-row { display: flex; align-items: center; gap: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; cursor: pointer; transition: border-color .12s; }
+    .roster-row:hover { border-color: var(--accent); }
+    .roster-avatar { width: 42px; height: 42px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 15%, var(--raised)); display: flex; align-items: center; justify-content: center; font-size: 0.88rem; font-weight: 800; color: var(--accent); flex-shrink: 0; }
+    .roster-info { flex: 1; min-width: 0; }
+    .roster-name { font-size: 0.95rem; font-weight: 700; color: var(--text); }
+    .roster-meta { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .roster-status { font-size: 0.72rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); white-space: nowrap; flex-shrink: 0; }
+    .roster-status.active { border-color: rgba(74,222,128,.4); color: #22c55e; background: rgba(74,222,128,.1); }
+    .roster-status.unclaimed { border-color: rgba(245,158,11,.4); color: #f59e0b; background: rgba(245,158,11,.1); }
+    .roster-status.pending { border-color: rgba(96,165,250,.4); color: #60a5fa; background: rgba(96,165,250,.1); }
+    .roster-status.inactive { border-color: var(--border); color: var(--muted); }
+    .roster-empty { padding: 48px 20px; text-align: center; color: var(--muted); font-size: 0.9rem; }
+    @media (max-width: 600px) {
+      .roster-toolbar { padding: 12px 16px; }
+      .roster-list { padding: 10px 16px 24px; }
+      .roster-filter { min-width: 110px; }
+    }
+
     /* ── Classes panel ──────────────────────────────────── */
     .grp-panel-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
     .grp-panel-toolbar h2 { font-size: 1.2rem; font-weight: 800; flex: 1; }
@@ -840,6 +864,7 @@
     <a href="#processes">Processes</a>
     <a href="#insights">Insights</a>
     <a href="#assessments">Assessments</a>
+    <a href="#roster">Roster</a>
     <a href="#coaches">Coaches</a>
     <a href="#groups">Groups</a>
   </nav>
@@ -1192,6 +1217,29 @@
       <div class="cs-icon">✅</div>
       <h3>Assessments</h3>
       <p>Coach and program assessments — structured evaluations to identify strengths and improvement areas.</p>
+    </div>
+  </div>
+
+  <!-- ROSTER -->
+  <div class="tab-panel" id="tab-roster">
+    <div id="roster-loading" class="dmgr-loading"><div class="spin"></div> Loading roster…</div>
+    <div id="roster-layout" style="display:none">
+      <div class="roster-toolbar">
+        <input type="search" id="roster-search" class="dmgr-input roster-search" placeholder="Search divers…">
+        <select id="roster-filter-group" class="dmgr-input roster-filter">
+          <option value="">All groups</option>
+        </select>
+        <select id="roster-filter-status" class="dmgr-input roster-filter">
+          <option value="">All statuses</option>
+          <option value="active">Active</option>
+          <option value="unclaimed">Unclaimed</option>
+          <option value="pending">Pending</option>
+          <option value="inactive">Inactive</option>
+        </select>
+        <span id="roster-count" class="roster-count"></span>
+        <button class="dmgr-btn primary" onclick="openAddDiver()">+ Add Diver</button>
+      </div>
+      <div id="roster-list" class="roster-list"></div>
     </div>
   </div>
 
@@ -1732,7 +1780,7 @@ function renderIssues() {
 }
 
 /* ── Hash-based tab routing ─────────────────────────────── */
-const TABS = ['vision','traction','org-chart','processes','insights','assessments','coaches','groups'];
+const TABS = ['vision','traction','org-chart','processes','insights','assessments','roster','coaches','groups'];
 
 function showTab(hash) {
   const id = (hash || '').replace(/^#/, '') || 'vision';
@@ -1745,10 +1793,117 @@ function showTab(hash) {
   if (panel) panel.classList.add('active');
   if (active === 'traction' && vtoData) initTraction();
   if (active === 'processes') initProcesses();
+  if (active === 'roster') initRoster();
   if (active === 'groups') initGroups();
 }
 
 window.addEventListener('hashchange', () => showTab(location.hash));
+
+/* ══════════════════════════════════════════════════════════
+   ROSTER TAB
+   ══════════════════════════════════════════════════════════ */
+
+let rosterLoaded = false;
+
+async function initRoster() {
+  if (rosterLoaded) { renderRoster(); return; }
+  document.getElementById('roster-loading').style.display = 'flex';
+  document.getElementById('roster-layout').style.display = 'none';
+  if (!grpLoaded) {
+    [grpDivers, grpClasses] = await Promise.all([
+      SupabaseDB.getAllDivers(),
+      SupabaseDB.getClasses(),
+    ]);
+    grpLoaded = true;
+  }
+  rosterLoaded = true;
+  const groupSel = document.getElementById('roster-filter-group');
+  const groups = [...new Set(grpDivers.map(d => (d.diver_group||'').trim()).filter(Boolean))].sort();
+  groups.forEach(g => {
+    const opt = document.createElement('option');
+    opt.value = g; opt.textContent = g;
+    groupSel.appendChild(opt);
+  });
+  ['roster-search','roster-filter-group','roster-filter-status'].forEach(id => {
+    document.getElementById(id).addEventListener('input', renderRoster);
+  });
+  document.getElementById('roster-loading').style.display = 'none';
+  document.getElementById('roster-layout').style.display = 'block';
+  renderRoster();
+}
+
+function renderRoster() {
+  const q = (document.getElementById('roster-search')?.value || '').toLowerCase().trim();
+  const grp = document.getElementById('roster-filter-group')?.value || '';
+  const st  = document.getElementById('roster-filter-status')?.value || '';
+  let divers = [...grpDivers].sort((a,b) => {
+    const la = (a.last_name||'').toLowerCase(), lb = (b.last_name||'').toLowerCase();
+    if (la !== lb) return la < lb ? -1 : 1;
+    return (a.first_name||'').toLowerCase() < (b.first_name||'').toLowerCase() ? -1 : 1;
+  });
+  if (q) {
+    divers = divers.filter(d => {
+      const name = ((d.first_name||'')+' '+(d.last_name||'')+' '+(d.nickname||'')).toLowerCase();
+      return name.includes(q) || (d.diver_group||'').toLowerCase().includes(q);
+    });
+  }
+  if (grp) divers = divers.filter(d => (d.diver_group||'').trim() === grp);
+  if (st)  divers = divers.filter(d => (d.status||'active') === st);
+  document.getElementById('roster-count').textContent = divers.length + ' diver' + (divers.length === 1 ? '' : 's');
+  const list = document.getElementById('roster-list');
+  if (!divers.length) {
+    list.innerHTML = '<div class="roster-empty">No divers match the current filters.</div>';
+    return;
+  }
+  list.innerHTML = divers.map(d => rosterRowHtml(d)).join('');
+}
+
+function rosterRowHtml(d) {
+  const initials = ((d.first_name||'').charAt(0) + (d.last_name||'').charAt(0)).toUpperCase() || '?';
+  const fullName = [d.first_name, d.nickname ? `"${d.nickname}"` : '', d.last_name].filter(Boolean).join(' ');
+  const age = grpCalcAge(d.date_of_birth);
+  const status = d.status || 'active';
+  const statusLabel = {active:'Active',unclaimed:'Unclaimed',pending:'Pending',inactive:'Inactive'}[status] || status;
+  const statusClass = {active:'active',unclaimed:'unclaimed',pending:'pending',inactive:'inactive'}[status] || '';
+  const group = d.diver_group || '—';
+  const level = d.current_level != null ? 'Level ' + d.current_level : '—';
+  return `<div class="roster-row" onclick="openEditDiver('${esc(d.id)}')">
+    <div class="roster-avatar">${initials}</div>
+    <div class="roster-info">
+      <div class="roster-name">${esc(fullName)}</div>
+      <div class="roster-meta">${esc(group)} · ${level}${age ? ' · Age ' + age : ''}</div>
+    </div>
+    <div class="roster-status ${statusClass}">${statusLabel}</div>
+  </div>`;
+}
+
+function openAddDiver() {
+  if (!rosterLoaded && !grpLoaded) return;
+  edDiverId = null;
+  document.getElementById('ed-title').textContent = 'Add Diver';
+  document.getElementById('ed-first').value        = '';
+  document.getElementById('ed-last').value         = '';
+  document.getElementById('ed-nickname').value     = '';
+  document.getElementById('ed-dob').value          = '';
+  document.getElementById('ed-level').value        = '';
+  document.getElementById('ed-group').value        = '';
+  document.getElementById('ed-start').value        = '';
+  document.getElementById('ed-parent-email').value = '';
+  document.getElementById('ed-parent-phone').value = '';
+  document.getElementById('ed-alert').style.display = 'none';
+  document.getElementById('ed-aqua').textContent   = '—';
+  const coachSel = document.getElementById('ed-coach');
+  coachSel.innerHTML = '<option value="">— none —</option>';
+  SupabaseDB.getActiveCoaches().then(coaches => {
+    coaches.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.id;
+      opt.textContent = (c.last_name ? c.last_name + ', ' : '') + (c.first_name || c.full_name || '');
+      coachSel.appendChild(opt);
+    });
+  }).catch(() => {});
+  document.getElementById('edit-diver-overlay').style.display = 'flex';
+}
 
 /* ══════════════════════════════════════════════════════════
    GROUPS TAB
@@ -2235,7 +2390,6 @@ function edUpdateAqua() {
 }
 
 async function saveDiverEdit() {
-  if (!edDiverId) return;
   const btn     = document.getElementById('ed-save-btn');
   const alertEl = document.getElementById('ed-alert');
   alertEl.style.display = 'none';
@@ -2246,26 +2400,41 @@ async function saveDiverEdit() {
     const dob   = document.getElementById('ed-dob').value || null;
     const level = document.getElementById('ed-level').value;
     const aquaGroup = dob ? String(new Date().getFullYear() - new Date(dob + 'T00:00:00').getFullYear()) : null;
-
     const selectedCoachId = document.getElementById('ed-coach').value;
     const selectedCoach   = edCoaches.find(c => c.id === selectedCoachId);
 
-    await SupabaseDB.updateDiverProfileByCoach(edDiverId, {
-      firstName:         document.getElementById('ed-first').value.trim()        || null,
-      lastName:          document.getElementById('ed-last').value.trim()         || null,
-      nickname:          document.getElementById('ed-nickname').value.trim()     || null,
-      dateOfBirth:       dob,
-      currentLevel:      level !== '' ? parseInt(level, 10) : null,
-      diverGroup:        document.getElementById('ed-group').value               || null,
-      assignedCoachName: selectedCoach ? selectedCoach.full_name                 : null,
-      startDate:         document.getElementById('ed-start').value               || null,
-      parentEmail:       document.getElementById('ed-parent-email').value.trim() || null,
-      parentPhone:       document.getElementById('ed-parent-phone').value.trim() || null,
-      aquaGroup,
-    });
-
-    if (selectedCoachId) {
-      try { await SupabaseDB.reassignDiverCoach(edDiverId, selectedCoachId); } catch(e) { /* non-fatal */ }
+    if (!edDiverId) {
+      const firstName = document.getElementById('ed-first').value.trim();
+      const lastName  = document.getElementById('ed-last').value.trim();
+      if (!firstName || !lastName) throw new Error('First and last name are required.');
+      await SupabaseDB.createUnclaimedDiver({
+        firstName,
+        lastName,
+        email:        document.getElementById('ed-parent-email').value.trim() || null,
+        dateOfBirth:  dob,
+        currentLevel: level !== '' ? parseInt(level, 10) : null,
+        phone:        document.getElementById('ed-parent-phone').value.trim() || null,
+        parentGuardian: null,
+        notes: null,
+        gender: null,
+      });
+    } else {
+      await SupabaseDB.updateDiverProfileByCoach(edDiverId, {
+        firstName:         document.getElementById('ed-first').value.trim()        || null,
+        lastName:          document.getElementById('ed-last').value.trim()         || null,
+        nickname:          document.getElementById('ed-nickname').value.trim()     || null,
+        dateOfBirth:       dob,
+        currentLevel:      level !== '' ? parseInt(level, 10) : null,
+        diverGroup:        document.getElementById('ed-group').value               || null,
+        assignedCoachName: selectedCoach ? selectedCoach.full_name                 : null,
+        startDate:         document.getElementById('ed-start').value               || null,
+        parentEmail:       document.getElementById('ed-parent-email').value.trim() || null,
+        parentPhone:       document.getElementById('ed-parent-phone').value.trim() || null,
+        aquaGroup,
+      });
+      if (selectedCoachId) {
+        try { await SupabaseDB.reassignDiverCoach(edDiverId, selectedCoachId); } catch(e) { /* non-fatal */ }
+      }
     }
 
     SupabaseDB._diversCache = null;
@@ -2273,6 +2442,7 @@ async function saveDiverEdit() {
     closeEditDiver();
     if (grpActive !== null) selectGroup(grpActive);
     renderGroupNav();
+    if (rosterLoaded) renderRoster();
   } catch(e) {
     alertEl.textContent = e.message;
     alertEl.style.display = 'block';
