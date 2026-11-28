@@ -306,14 +306,15 @@ function render(){
   bk.style.display=isTop?'none':'grid';
   document.querySelectorAll('.fab').forEach(f=>f.remove());
   let h='';
-  if(ui.view==='home'){titlePart.textContent='Attendance';h=vHome()}
-  else if(ui.view==='attend'){titlePart.textContent='Attendance';h=vAttend()}
-  else if(ui.view==='roll'){titlePart.textContent=grp(ui.groupId)?.name||'Class';h=vRoll()}
-  else if(ui.view==='roster'){titlePart.textContent='Roster';h=vRoster()}
-  else if(ui.view==='students'){titlePart.textContent='Students';h=vStudents()}
-  else if(ui.view==='diver'){titlePart.textContent=dvr(ui.diverId)?.name||'Diver';h=vDiver()}
-  else if(ui.view==='reports'){titlePart.textContent='Report';h=vReports()}
-  else if(ui.view==='settings'){titlePart.textContent='Settings';h=vSettings()}
+  titlePart.textContent='Attendance';
+  if(ui.view==='home'){h=vHome()}
+  else if(ui.view==='attend'){h=vAttend()}
+  else if(ui.view==='roll'){h=vRoll()}
+  else if(ui.view==='roster'){h=vRoster()}
+  else if(ui.view==='students'){h=vStudents()}
+  else if(ui.view==='diver'){h=vDiver()}
+  else if(ui.view==='reports'){h=vReports()}
+  else if(ui.view==='settings'){h=vSettings()}
   app.innerHTML=h;
   if(ui.view==='home'&&S.groups.length)addFab('+ Class','add-group');
   updateSyncBadge();
