@@ -726,20 +726,21 @@ const A={
    const name=document.getElementById('gn').value.trim();if(!name)return toast('Name required');
    const info=document.getElementById('gi')?.value.trim()||'';
    const startTime=document.getElementById('gt')?.value||'';
+   const duration=parseInt(document.getElementById('gd')?.value||'0',10)||null;
    const days=[...document.querySelectorAll('.gf-day.on')].map(b=>+b.dataset.day).sort((a,b)=>a-b);
    const when=days.length?DAY_NAMES.filter((_,i)=>days.includes(i)).join('/')+(startTime?' '+fmtTime12(startTime):''):'';
    const color=document.querySelector('input[name=gc]:checked')?.value||COLORS[0];
    const checkedIds=[...document.querySelectorAll('input[name=gs]:checked')].map(b=>b.value);
    const id=el.dataset.id;
    if(id){
-     Object.assign(grp(id),{name,when,info,startTime,days,color,updatedAt:nowISO()});
+     Object.assign(grp(id),{name,when,info,startTime,duration,days,color,updatedAt:nowISO()});
      S.divers.forEach(d=>{
        const has=d.groupIds.includes(id),want=checkedIds.includes(d.id);
        if(want&&!has){d.groupIds.push(id);d.updatedAt=nowISO()}
        else if(!want&&has){d.groupIds=d.groupIds.filter(x=>x!==id);d.updatedAt=nowISO()}
      });
    }else{
-     const g={id:uid(),name,when,info,startTime,days,color,archived:false,updatedAt:nowISO()};
+     const g={id:uid(),name,when,info,startTime,duration,days,color,archived:false,updatedAt:nowISO()};
      S.groups.push(g);ui.groupId=g.id;
      checkedIds.forEach(did=>{const d=S.divers.find(x=>x.id===did);if(d&&!d.groupIds.includes(g.id)){d.groupIds.push(g.id);d.updatedAt=nowISO()}});
    }
@@ -826,6 +827,9 @@ function groupForm(g){
 
   <label class="f">Start time</label>
   <input class="in" id="gt" type="time" value="${esc(g?.startTime||'')}">
+
+  <label class="f">Duration (minutes)</label>
+  <input class="in" id="gd" type="number" min="15" max="300" step="5" value="${g?.duration||''}" placeholder="e.g. 90">
 
   <label class="f">Repeats on</label>
   <div class="gf-days">${daychips}</div>
