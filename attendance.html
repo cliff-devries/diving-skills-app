@@ -391,7 +391,8 @@ function vHome(){
     return `<div class="cls" data-act="open-group" data-id="${g.id}">
       <div class="dot" style="background:${g.color}"></div>
       <div class="grow"><b>${esc(g.name)}</b><span class="mute">${n} diver${n===1?'':'s'}${g.when?' · '+esc(g.when):''}</span></div>
-      <span class="pill ${n&&marked===n?'done':''}">${n?`${marked}/${n} today`:'empty'}</span></div>`}).join('');
+      <span class="pill ${n&&marked===n?'done':''}">${n?`${marked}/${n} today`:'empty'}</span>
+      <button class="btn sm noprint" data-act="edit-group-home" data-id="${g.id}" onclick="event.stopPropagation()" style="flex:none;margin-left:4px">Edit</button></div>`}).join('');
 }
 
 function weekDays(anchor){
@@ -513,7 +514,8 @@ function vRoll(){
     <div class="row noprint" style="margin-bottom:12px;gap:8px;flex-wrap:wrap">
       <button class="btn pri sm" data-act="all-present">✓ Mark all present</button>
       <button class="btn sm" data-act="session-note">${sn?'✎ Edit':'＋ Add'} class note</button>
-      <button class="btn sm" data-act="go-roster">👥 Roster</button></div>`;
+      <button class="btn sm" data-act="go-roster">👥 Roster</button>
+      <button class="btn sm" data-act="edit-group">✎ Edit class</button></div>`;
   if(sn)h+=`<div class="card" style="font-size:14px"><b>Class note:</b> ${esc(sn)}</div>`;
   if(!ds.length)return h+`<div class="empty">No divers in this class yet.<br><br><button class="btn pri" data-act="go-roster">Add divers</button></div>`;
   h+=ds.map(d=>{const r=rec(ui.date,g.id,d.id)||{};return `<div class="diver">
@@ -735,6 +737,7 @@ const A={
 
  'add-group':()=>groupForm(),
  'edit-group':()=>groupForm(grp(ui.groupId)),
+ 'edit-group-home':el=>groupForm(grp(el.dataset.id)),
  'group-save':el=>{
    const name=document.getElementById('gn').value.trim();if(!name)return toast('Name required');
    const info=document.getElementById('gi')?.value.trim()||'';
