@@ -140,6 +140,29 @@ select.in{color-scheme:dark}
 #bnav button:hover{color:var(--text)}
 #bnav button.active{color:var(--accent);border-bottom-color:var(--accent)}
 
+/* ---- week strip (Attendance tab) ---- */
+.week-strip{display:flex;gap:6px;padding:12px 2px;overflow-x:auto;scrollbar-width:none}
+.week-strip::-webkit-scrollbar{display:none}
+.day-chip{flex:none;border:1.5px solid var(--border);border-radius:12px;background:var(--surface-raised);color:var(--muted);padding:8px 10px;min-width:46px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:border-color .15s,background .15s}
+.day-chip.today{border-color:var(--accent);color:var(--text)}
+.day-chip.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.day-dow{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.day-num{font-size:20px;font-weight:700;line-height:1}
+/* attendance class row */
+.att-class-row{display:flex;align-items:center;gap:12px;padding:14px 10px;background:var(--surface-raised);border:1px solid var(--border);border-radius:14px;margin-bottom:10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.att-class-row:active{opacity:.85}
+.att-bar{height:5px;background:var(--border);border-radius:4px;overflow:hidden;margin-top:6px}
+.att-bar i{display:block;height:100%}
+.arr{font-size:22px;color:var(--muted);flex:none}
+/* report type tabs */
+.rep-tabs{display:flex;gap:0;border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:12px}
+.rep-tab{flex:1;border:0;background:var(--surface-raised);color:var(--muted);padding:10px 6px;font-size:.85rem;font-weight:600;cursor:pointer;border-right:1px solid var(--border);-webkit-tap-highlight-color:transparent}
+.rep-tab:last-child{border-right:0}
+.rep-tab.active{background:var(--accent);color:#fff}
+/* student search */
+.search-wrap{padding:4px 0 8px}
+.search-in{border-radius:12px;font-size:15px}
+
 /* ---- misc ---- */
 .empty{text-align:center;color:var(--muted);padding:40px 10px}
 .suite a{display:block;padding:12px 4px;border-bottom:1px solid var(--border);color:var(--accent);font-weight:600;text-decoration:none}
@@ -200,7 +223,7 @@ let S=load();
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s){const b=blank();return{...b,...s,sync:{...b.sync,...s.sync}}}}catch(e){}return blank()}
 let saveT;
 function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Storage full')}},50);scheduleSync()}
-let ui={view:'home',groupId:null,date:today(),diverId:null,rep:{from:addDays(today(),-30),to:today(),groupId:''},stack:[]};
+let ui={view:'home',groupId:null,date:today(),diverId:null,attendDate:'',rep:{type:'daily',from:addDays(today(),-30),to:today(),groupId:'',diverId:''},stack:[]};
 
 /* Supabase session from auth.js — set after initAuth() */
 let authToken='';
@@ -232,14 +255,15 @@ function go(view,extra={}){ui.stack.push({view:ui.view,groupId:ui.groupId,diverI
 function back(){const p=ui.stack.pop();if(p){Object.assign(ui,p)}else ui.view='home';render()}
 
 /* ---------- views ---------- */
-const NAV_TAB={home:'classes',roll:'attend',roster:'attend',students:'students',diver:'students',reports:'report',settings:'settings'};
+const NAV_TAB={home:'classes',attend:'attend',roll:'attend',roster:'attend',students:'students',diver:'students',reports:'report',settings:'settings'};
 function render(){
   const app=document.getElementById('app'),title=document.getElementById('title'),bk=document.getElementById('back');
-  const isTop=['home','reports','students','settings'].includes(ui.view);
+  const isTop=['home','attend','reports','students','settings'].includes(ui.view);
   bk.style.display=isTop?'none':'grid';
   document.querySelectorAll('.fab').forEach(f=>f.remove());
   let h='';
   if(ui.view==='home'){title.textContent='Classes';h=vHome()}
+  else if(ui.view==='attend'){title.textContent='Attendance';h=vAttend()}
   else if(ui.view==='roll'){title.textContent=grp(ui.groupId)?.name||'Class';h=vRoll()}
   else if(ui.view==='roster'){title.textContent='Roster';h=vRoster()}
   else if(ui.view==='students'){title.textContent='Students';h=vStudents()}
@@ -254,6 +278,17 @@ function render(){
     const t=b.dataset.act?.replace('nav-','');
     b.classList.toggle('active',t===tab);
   });
+  if(ui.view==='students'){
+    const q=document.getElementById('student-search');
+    if(q)q.addEventListener('input',()=>{
+      const v=q.value.toLowerCase();
+      document.querySelectorAll('.diver[data-name]').forEach(el=>{
+        el.style.display=el.dataset.name.includes(v)?'':'none';
+      });
+      document.getElementById('student-count').textContent=
+        [...document.querySelectorAll('.diver[data-name]')].filter(el=>el.style.display!=='none').length+' shown';
+    });
+  }
 }
 function addFab(label,act){const b=document.createElement('button');b.className='fab';b.dataset.act=act;b.textContent=label;document.body.appendChild(b)}
 
@@ -271,6 +306,63 @@ function vHome(){
       <div class="dot" style="background:${g.color}"></div>
       <div class="grow"><b>${esc(g.name)}</b><span class="mute">${n} diver${n===1?'':'s'}${g.when?' · '+esc(g.when):''}</span></div>
       <span class="pill ${n&&marked===n?'done':''}">${n?`${marked}/${n} today`:'empty'}</span></div>`}).join('');
+}
+
+function weekDays(anchor){
+  const d=new Date(anchor+'T00:00:00');
+  const sun=new Date(d);sun.setDate(d.getDate()-d.getDay());
+  return Array.from({length:7},(_,i)=>{const x=new Date(sun);x.setDate(sun.getDate()+i);return x.toISOString().slice(0,10)});
+}
+function dayOfWeek(dateStr){return new Date(dateStr+'T00:00:00').getDay()}
+const DOW_ABBR=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function scheduleMatchesDay(when,dow){
+  if(!when)return true;
+  const w=when.toLowerCase();
+  const names=['sun','mon','tue','wed','thu','fri','sat'];
+  return w.includes(names[dow]);
+}
+
+function vAttend(){
+  const gs=activeGroups();
+  if(!gs.length)return `<div class="empty"><div style="font-size:48px">📋</div><h2 style="margin:12px 0 8px">No classes yet</h2><p>Create a class first from the Classes tab.</p><button class="btn pri" data-act="nav-classes">Go to Classes</button></div>`;
+  const sel=ui.attendDate||today();
+  const days=weekDays(sel);
+  const dow=dayOfWeek(sel);
+  const todayStr=today();
+  let h=`<div class="week-strip">`;
+  days.forEach(d=>{
+    const dd=dayOfWeek(d);
+    const num=parseInt(d.slice(8),10);
+    const isToday=d===todayStr;
+    const isSel=d===sel;
+    h+=`<button class="day-chip${isSel?' sel':''}${isToday&&!isSel?' today':''}" data-act="attend-day" data-date="${d}">
+      <span class="day-dow">${DOW_ABBR[dd]}</span>
+      <span class="day-num">${num}</span>
+    </button>`;
+  });
+  h+=`</div>`;
+  const dayGs=gs.filter(g=>scheduleMatchesDay(g.when,dow));
+  const showGs=dayGs.length?dayGs:gs;
+  h+=`<div class="h2">${esc(fmtDate(sel))}</div>`;
+  if(!showGs.length){h+=`<div class="empty">No classes scheduled.</div>`;return h}
+  h+=showGs.map(g=>{
+    const n=groupDivers(g.id).length,c=counts(sel,g.id),marked=n-c.none;
+    const pct=n?Math.round(marked/n*100):0;
+    return `<div class="att-class-row" data-act="attend-class" data-date="${sel}" data-id="${g.id}">
+      <div class="dot" style="background:${g.color}"></div>
+      <div class="grow">
+        <div class="nm">${esc(g.name)}</div>
+        <div class="mute">${g.when?esc(g.when):'No schedule set'}</div>
+        <div class="att-bar"><i style="width:${pct}%;background:${g.color}"></i></div>
+      </div>
+      <div style="text-align:right;min-width:52px">
+        <div style="font-size:17px;font-weight:700;color:${marked===n&&n>0?'var(--P)':'var(--text)'}">${marked}/${n}</div>
+        <div class="mute" style="font-size:11px">${marked===n&&n>0?'done':'marked'}</div>
+      </div>
+      <div class="arr">›</div>
+    </div>`;
+  }).join('');
+  return h;
 }
 
 function vRoll(){
@@ -334,39 +426,111 @@ function vDiver(){
 function vStudents(){
   const all=S.divers.filter(d=>d.active!==false).sort((a,b)=>a.name.localeCompare(b.name));
   if(!all.length)return `<div class="empty"><div style="font-size:48px">👥</div><h2 style="margin:12px 0 8px">No students yet</h2><p>Add divers from a class roster, or import from DiveDrills in Settings.</p></div>`;
-  return `<div class="h2">${all.length} active student${all.length===1?'':'s'}</div>`+
-    all.map(d=>{
-      const gs=d.groupIds.map(g=>grp(g)?.name).filter(Boolean);
-      const st=diverStats(d.id,addDays(today(),-30),today(),null);
-      return `<div class="diver"><div class="row">
-        <div class="ava">${esc(initials(d.name))}</div>
-        <div class="grow" data-act="open-diver" data-id="${d.id}" style="cursor:pointer">
-          <div class="nm">${esc(d.name)}</div>
-          <div class="mute">${gs.length?gs.join(', '):'No class'}</div>
-        </div>
-        <div style="text-align:right;font-size:13px;color:var(--muted)">${st.rate===null?'–':st.rate+'%'}<div style="font-size:11px">30-day</div></div>
-      </div></div>`;
-    }).join('');
+  const rows=all.map(d=>{
+    const gs=d.groupIds.map(g=>grp(g)?.name).filter(Boolean);
+    const st=diverStats(d.id,addDays(today(),-30),today(),null);
+    return `<div class="diver" data-name="${esc(d.name.toLowerCase())}"><div class="row">
+      <div class="ava">${esc(initials(d.name))}</div>
+      <div class="grow" data-act="open-diver" data-id="${d.id}" style="cursor:pointer">
+        <div class="nm">${esc(d.name)}</div>
+        <div class="mute">${gs.length?gs.join(', '):'No class'}</div>
+      </div>
+      <div style="text-align:right;font-size:13px;color:var(--muted)">${st.rate===null?'–':st.rate+'%'}<div style="font-size:11px">30-day</div></div>
+    </div></div>`;
+  }).join('');
+  return `<div class="search-wrap"><input id="student-search" class="in search-in" type="search" placeholder="Search students…" autocomplete="off"></div>
+    <div class="h2"><span id="student-count">${all.length} active student${all.length===1?'':'s'}</span></div>${rows}`;
 }
 
-function reportRows(){
-  const {from,to,groupId}=ui.rep,rows=[],dates=new Set();
-  const divs=S.divers.filter(d=>d.active!==false&&(!groupId||d.groupIds.includes(groupId)));
-  for(const d of divs){const st=diverStats(d.id,from,to,groupId||null);rows.push({d,...st})}
-  for(const r of Object.values(S.records))if(r.status&&r.date>=from&&r.date<=to&&(!groupId||r.groupId===groupId))dates.add(r.date+'|'+r.groupId);
-  rows.sort((a,b)=>a.d.name.localeCompare(b.d.name));
-  return{rows,sessions:dates.size};
+function repTypeTabs(){
+  const types=[['daily','Daily'],['student','Student'],['class','Class']];
+  return `<div class="rep-tabs noprint">${types.map(([t,l])=>`<button class="rep-tab${ui.rep.type===t?' active':''}" data-act="rep-type" data-rtype="${t}">${l}</button>`).join('')}</div>`;
 }
-function vReports(){
-  const {from,to,groupId}=ui.rep,{rows,sessions}=reportRows();
+function repDateRange(){
+  const {from,to}=ui.rep;
   return `<div class="card noprint"><div class="row" style="gap:8px"><div class="grow"><label class="f" style="margin-top:0">From</label><input class="in" type="date" value="${from}" data-act="rep-from"></div>
     <div class="grow"><label class="f" style="margin-top:0">To</label><input class="in" type="date" value="${to}" data-act="rep-to"></div></div>
-    <label class="f">Class</label><select class="in" data-act="rep-group"><option value="">All classes</option>${activeGroups().map(g=>`<option value="${g.id}" ${g.id===groupId?'selected':''}>${esc(g.name)}</option>`).join('')}</select>
-    <div class="row" style="margin-top:12px;gap:8px"><button class="btn sm" data-act="rep-csv">⇩ Export CSV</button><button class="btn sm" data-act="rep-print">🖨 Print / PDF</button></div></div>
-    <div class="mute" style="margin:0 2px 8px">${sessions} session${sessions===1?'':'s'} recorded · ${esc(from)} to ${esc(to)}. Rate = (Present + Late) ÷ (Present + Late + Absent); excused days don't count against a diver.</div>
+    <div class="row" style="margin-top:10px;gap:8px"><button class="btn sm" data-act="rep-csv">⇩ CSV</button><button class="btn sm" data-act="rep-print">🖨 Print</button></div></div>`;
+}
+
+function vRepDaily(){
+  const {from,to}=ui.rep;
+  const recs=Object.values(S.records).filter(r=>r.status&&r.date>=from&&r.date<=to);
+  const byDate={};
+  for(const r of recs){
+    const dk=r.date;if(!byDate[dk])byDate[dk]={};
+    const gk=r.groupId;if(!byDate[dk][gk])byDate[dk][gk]={P:0,A:0,L:0,E:0};
+    byDate[dk][gk][r.status]++;
+  }
+  const dates=Object.keys(byDate).sort((a,b)=>b.localeCompare(a));
+  if(!dates.length)return `<div class="empty">No attendance in this range.</div>`;
+  return dates.map(date=>{
+    const groups=Object.entries(byDate[date]);
+    return `<div class="h2">${esc(fmtDate(date))}</div>`+groups.map(([gid,c])=>{
+      const g=grp(gid);const tot=c.P+c.A+c.L+c.E;const rate=c.A>0||c.P>0||c.L>0?Math.round((c.P+c.L)/(c.P+c.L+c.A)*100):null;
+      return `<div class="card" style="margin-bottom:8px">
+        <div class="row"><div class="dot" style="background:${g?.color||'#ccc'}"></div><b class="grow">${esc(g?.name||'Unknown class')}</b>${rate!==null?`<span style="font-weight:700;color:var(--P)">${rate}%</span>`:''}</div>
+        <div class="chips" style="margin-top:8px">${ORDER.map(s=>`<div class="chip"><b style="color:var(--${s})">${c[s]||0}</b><span>${STATUS[s]}</span></div>`).join('')}</div>
+      </div>`;
+    }).join('');
+  }).join('');
+}
+
+function vRepStudent(){
+  const {from,to,diverId}=ui.rep;
+  const divs=S.divers.filter(d=>d.active!==false).sort((a,b)=>a.name.localeCompare(b.name));
+  let picker=`<div class="card noprint"><label class="f" style="margin-top:0">Student</label><select class="in" data-act="rep-diver">
+    <option value="">— select a student —</option>${divs.map(d=>`<option value="${d.id}"${d.id===diverId?' selected':''}>${esc(d.name)}</option>`).join('')}</select></div>`;
+  if(!diverId)return picker+`<div class="empty">Select a student to view their attendance history.</div>`;
+  const d=dvr(diverId);if(!d)return picker;
+  const st=diverStats(d.id,from,to,null);
+  return picker+`<div class="card"><div class="row"><div class="ava">${esc(initials(d.name))}</div><div class="grow"><b>${esc(d.name)}</b><div class="mute">${d.groupIds.map(g=>esc(grp(g)?.name||'')).filter(Boolean).join(', ')||'No class'}</div></div></div>
+    <div class="chips" style="margin-top:12px">${ORDER.map(s=>`<div class="chip"><b style="color:var(--${s})">${st.c[s]}</b><span>${STATUS[s]}</span></div>`).join('')}<div class="chip"><b>${st.rate===null?'–':st.rate+'%'}</b><span>Rate</span></div></div></div>
+    <div class="h2">Session history</div><div class="card">${st.list.length?st.list.map(r=>`<div class="hist"><div class="sd ${r.status}">${r.status}</div>
+      <div class="grow"><div>${esc(fmtDate(r.date))}</div><div class="mute">${esc(grp(r.groupId)?.name||'')}${r.note?' · '+esc(r.note):''}</div></div></div>`).join(''):'<div class="mute" style="padding:12px 0">No attendance in this range.</div>'}</div>`;
+}
+
+function vRepClass(){
+  const {from,to,groupId}=ui.rep;
+  const gs=activeGroups();
+  let picker=`<div class="card noprint"><label class="f" style="margin-top:0">Class</label><select class="in" data-act="rep-group">
+    <option value="">All classes combined</option>${gs.map(g=>`<option value="${g.id}"${g.id===groupId?' selected':''}>${esc(g.name)}</option>`).join('')}</select></div>`;
+  const divs=S.divers.filter(d=>d.active!==false&&(!groupId||d.groupIds.includes(groupId)));
+  const rows=divs.map(d=>({d,...diverStats(d.id,from,to,groupId||null)})).sort((a,b)=>a.d.name.localeCompare(b.d.name));
+  const sessions=new Set(Object.values(S.records).filter(r=>r.status&&r.date>=from&&r.date<=to&&(!groupId||r.groupId===groupId)).map(r=>r.date+'|'+r.groupId)).size;
+  if(!rows.length)return picker+`<div class="empty">No data for this range.</div>`;
+  return picker+`<div class="mute" style="margin:0 2px 8px">${sessions} session${sessions===1?'':'s'} · Rate = (P+L)÷(P+L+A)</div>
     <div class="card" style="padding:6px 8px"><table><thead><tr><th>Diver</th><th>P</th><th>A</th><th>L</th><th>E</th><th>Rate</th></tr></thead><tbody>
-    ${rows.length?rows.map(r=>`<tr class="click" data-act="open-diver" data-id="${r.d.id}"><td>${esc(r.d.name)}</td><td class="P">${r.c.P}</td><td class="A">${r.c.A}</td><td class="L">${r.c.L}</td><td class="E">${r.c.E}</td>
-      <td>${r.rate===null?'–':`<div class="row" style="gap:6px"><div class="bar grow"><i style="width:${r.rate}%"></i></div>${r.rate}%</div>`}</td></tr>`).join(''):'<tr><td colspan="6" class="mute">No divers.</td></tr>'}</tbody></table></div>`;
+    ${rows.map(r=>`<tr class="click" data-act="open-diver" data-id="${r.d.id}"><td>${esc(r.d.name)}</td><td class="P">${r.c.P}</td><td class="A">${r.c.A}</td><td class="L">${r.c.L}</td><td class="E">${r.c.E}</td>
+      <td>${r.rate===null?'–':`<div class="row" style="gap:6px"><div class="bar grow"><i style="width:${r.rate}%"></i></div>${r.rate}%</div>`}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+function exportRepCsv(){
+  const {type,from,to,groupId,diverId}=ui.rep;
+  let lines,name;
+  if(type==='daily'){
+    lines=[['Date','Class','Present','Absent','Late','Excused','Rate %']];
+    const recs=Object.values(S.records).filter(r=>r.status&&r.date>=from&&r.date<=to&&(!groupId||r.groupId===groupId));
+    const byDG={};for(const r of recs){const k=r.date+'|'+r.groupId;if(!byDG[k])byDG[k]={date:r.date,gid:r.groupId,P:0,A:0,L:0,E:0};byDG[k][r.status]++}
+    Object.values(byDG).sort((a,b)=>b.date.localeCompare(a.date)||a.gid.localeCompare(b.gid)).forEach(x=>{const r=x.P+x.L>0?Math.round((x.P+x.L)/(x.P+x.L+x.A)*100):'';lines.push([x.date,grp(x.gid)?.name||'',x.P,x.A,x.L,x.E,r])});
+    name=`daily_${from}_${to}`;
+  }else if(type==='student'&&diverId){
+    const d=dvr(diverId);const st=diverStats(d.id,from,to,null);
+    lines=[['Date','Class','Status','Note']];
+    st.list.forEach(r=>lines.push([r.date,grp(r.groupId)?.name||'',STATUS[r.status],r.note||'']));
+    name=`student_${d.name.replace(/\s/g,'_')}_${from}_${to}`;
+  }else{
+    const divs=S.divers.filter(d=>d.active!==false&&(!groupId||d.groupIds.includes(groupId)));
+    lines=[['Diver','Present','Absent','Late','Excused','Rate %']];
+    divs.map(d=>({d,...diverStats(d.id,from,to,groupId||null)})).sort((a,b)=>a.d.name.localeCompare(b.d.name)).forEach(r=>lines.push([r.d.name,r.c.P,r.c.A,r.c.L,r.c.E,r.rate??'']));
+    name=`class_${groupId?grp(groupId)?.name:'all'}_${from}_${to}`;
+  }
+  download(`attendance_${name}.csv`,lines.map(l=>l.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n'),'text/csv');
+}
+
+function vReports(){
+  return repTypeTabs()+repDateRange()+
+    (ui.rep.type==='daily'?vRepDaily():ui.rep.type==='student'?vRepStudent():vRepClass());
 }
 
 function vSettings(){
@@ -403,11 +567,9 @@ const A={
  'go-settings':()=>{ui.stack=[];ui.view='settings';render();window.scrollTo(0,0)},
  'go-roster':()=>go('roster'),
  'nav-classes':()=>{ui.stack=[];ui.view='home';render();window.scrollTo(0,0)},
- 'nav-attend':()=>{
-   const gs=activeGroups();
-   if(!gs.length){toast('Create a class first');return}
-   if(gs.length===1){ui.stack=[];ui.date=today();ui.groupId=gs[0].id;ui.view='roll';render();window.scrollTo(0,0);return}
-   modal(`<h3>Take attendance for…</h3><div class="suite">${gs.map(g=>`<a href="#" data-act="nav-attend-group" data-id="${g.id}">${esc(g.name)}</a>`).join('')}</div>`)},
+ 'nav-attend':()=>{ui.stack=[];if(!ui.attendDate)ui.attendDate=today();ui.view='attend';render();window.scrollTo(0,0)},
+ 'attend-day':el=>{ui.attendDate=el.dataset.date;render()},
+ 'attend-class':el=>{ui.stack=[];ui.date=el.dataset.date;ui.groupId=el.dataset.id;ui.view='roll';render();window.scrollTo(0,0)},
  'nav-attend-group':el=>{closeModal();ui.stack=[];ui.date=today();ui.groupId=el.dataset.id;ui.view='roll';render();window.scrollTo(0,0)},
  'nav-students':()=>{ui.stack=[];ui.view='students';render();window.scrollTo(0,0)},
  'nav-report':()=>{ui.stack=[];ui.view='reports';render();window.scrollTo(0,0)},
@@ -456,16 +618,12 @@ const A={
  'rename-diver':el=>{const d=dvr(el.dataset.id);const nm=prompt('Diver name',d.name);if(nm&&nm.trim()){d.name=nm.trim();d.updatedAt=nowISO();save();render()}},
  'remove-diver':el=>{const d=dvr(el.dataset.id);if(!confirm(`Remove ${d.name} from this class? Past attendance is kept.`))return;d.groupIds=d.groupIds.filter(g=>g!==ui.groupId);if(!d.groupIds.length)d.active=false;d.updatedAt=nowISO();save();render()},
 
+ 'rep-type':el=>{ui.rep.type=el.dataset.rtype;render()},
  'rep-from':el=>{ui.rep.from=el.value;render()},
  'rep-to':el=>{ui.rep.to=el.value;render()},
  'rep-group':el=>{ui.rep.groupId=el.value;render()},
- 'rep-csv':()=>{
-   const {rows}=reportRows(),{from,to,groupId}=ui.rep;
-   const lines=[['Diver','Present','Absent','Late','Excused','Rate %']];
-   rows.forEach(r=>lines.push([r.d.name,r.c.P,r.c.A,r.c.L,r.c.E,r.rate??'']));
-   lines.push([]);lines.push(['Detail']);lines.push(['Date','Class','Diver','Status','Note']);
-   Object.values(S.records).filter(r=>r.status&&r.date>=from&&r.date<=to&&(!groupId||r.groupId===groupId)).sort((a,b)=>a.date.localeCompare(b.date)).forEach(r=>lines.push([r.date,grp(r.groupId)?.name||'',dvr(r.diverId)?.name||'',STATUS[r.status],r.note||'']));
-   download(`attendance_${from}_to_${to}.csv`,lines.map(l=>l.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n'),'text/csv')},
+ 'rep-diver':el=>{ui.rep.diverId=el.value;render()},
+ 'rep-csv':()=>exportRepCsv(),
  'rep-print':()=>window.print(),
 
  's-connect':()=>modal(`<h3>Connect DiveDrills Sync</h3>
@@ -507,7 +665,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
   const el=e.target;if(!el.dataset||!el.dataset.act)return;
-  if(['date-set','rep-from','rep-to','rep-group'].includes(el.dataset.act))A[el.dataset.act](el);
+  if(['date-set','rep-from','rep-to','rep-group','rep-diver'].includes(el.dataset.act))A[el.dataset.act](el);
 });
 document.addEventListener('change',async e=>{
   if(e.target.id!=='restoreFile')return;
