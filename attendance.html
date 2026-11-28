@@ -823,10 +823,11 @@ function groupForm(g){
 
   const daychips=DAY_NAMES.map((n,i)=>`<button type="button" class="gf-day${selDays.includes(i)?' on':''}" data-day="${i}">${n}</button>`).join('');
 
-  const studentList=`<div id="gf-students" style="max-height:180px;overflow-y:auto;border:1px solid var(--border);border-radius:10px;margin-top:4px">
+  const studentList=`<input class="in search-in" id="gf-search" placeholder="Search divers…" autocomplete="off" style="margin-top:4px;margin-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0">
+  <div id="gf-students" style="max-height:200px;overflow-y:auto;border:1px solid var(--border);border-top:none;border-bottom-left-radius:10px;border-bottom-right-radius:10px">
     ${allDivers.length?allDivers.map(d=>{
-      const checked=enrolled.some(e=>e.id===d.id)||(!g);
-      return `<label class="gf-student-row"><input type="checkbox" name="gs" value="${d.id}"${checked?' checked':''}> ${esc(d.name)}</label>`;
+      const checked=enrolled.some(e=>e.id===d.id);
+      return `<label class="gf-student-row" data-name="${esc(d.name.toLowerCase())}"><input type="checkbox" name="gs" value="${d.id}"${checked?' checked':''}> ${esc(d.name)}</label>`;
     }).join(''):`<div class="mute" style="padding:10px 12px;font-size:13px">No students yet — you can add them after creating the class.</div>`}
   </div>`;
 
@@ -863,6 +864,13 @@ function groupForm(g){
   s=>{
     s.querySelector('#gn').focus();
     s.querySelectorAll('.gf-day').forEach(b=>b.addEventListener('click',()=>b.classList.toggle('on')));
+    const gfs=s.querySelector('#gf-search');
+    if(gfs) gfs.addEventListener('input',()=>{
+      const q=gfs.value.toLowerCase().trim();
+      s.querySelectorAll('#gf-students label[data-name]').forEach(row=>{
+        row.style.display=(!q||row.dataset.name.includes(q))?'':'none';
+      });
+    });
   });
 }
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
