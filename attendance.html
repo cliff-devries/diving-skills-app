@@ -20,9 +20,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 
 /* ---- top bar ---- */
-#top{
+#topwrap{
   position:sticky;top:0;z-index:20;
   background:var(--surface);border-bottom:1px solid var(--border);
+}
+#top{
   padding:calc(10px + env(safe-area-inset-top)) 14px 10px;
   display:flex;align-items:center;gap:10px;
 }
@@ -36,7 +38,7 @@ button{cursor:pointer}
 .back-link:hover{color:var(--text)}
 
 /* ---- layout ---- */
-main{max-width:720px;margin:0 auto;padding:14px 14px calc(96px + env(safe-area-inset-bottom))}
+main{max-width:720px;margin:0 auto;padding:14px 14px calc(32px + env(safe-area-inset-bottom))}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px}
 .row{display:flex;align-items:center;gap:10px}
 .grow{flex:1;min-width:0}
@@ -121,21 +123,45 @@ select.in{color-scheme:dark}
 @media(min-width:600px){#modal{align-items:center}#modal .sheet{border-radius:20px}}
 .sheet h3{margin:0 0 10px;font-size:17px}
 
+/* ---- tab nav ---- */
+#bnav{
+  background:var(--surface);border-bottom:1px solid var(--border);
+  display:flex;overflow-x:auto;scrollbar-width:none;gap:2px;
+  padding:0 10px;
+}
+#bnav::-webkit-scrollbar{display:none}
+#bnav button{
+  flex:none;border:0;border-bottom:2px solid transparent;background:transparent;
+  padding:10px 14px 12px;
+  color:var(--muted);font-size:.9rem;font-weight:600;white-space:nowrap;
+  cursor:pointer;transition:color .15s,border-color .15s;
+  -webkit-tap-highlight-color:transparent;
+}
+#bnav button:hover{color:var(--text)}
+#bnav button.active{color:var(--accent);border-bottom-color:var(--accent)}
+
 /* ---- misc ---- */
 .empty{text-align:center;color:var(--muted);padding:40px 10px}
 .suite a{display:block;padding:12px 4px;border-bottom:1px solid var(--border);color:var(--accent);font-weight:600;text-decoration:none}
 .suite a:last-child{border-bottom:0}
-@media print{#top,.fab,.noprint{display:none!important}body{background:#fff;color:#000}.card,.diver,.cls{border-color:#ccc}}
+@media print{#top,#bnav,.fab,.noprint{display:none!important}body{background:#fff;color:#000}.card,.diver,.cls{border-color:#ccc}}
 </style>
 </head>
 <body>
 
-<div id="top">
-  <button class="ib" id="back" style="display:none" data-act="back" aria-label="Back">‹</button>
-  <h1 id="title">DiveAttendance</h1>
-  <span id="sync" style="display:none"></span>
-  <button class="ib" data-act="go-reports" aria-label="Reports" title="Reports">📊</button>
-  <button class="ib" data-act="go-menu" aria-label="Menu" title="Menu">☰</button>
+<div id="topwrap">
+  <div id="top">
+    <button class="ib" id="back" style="display:none" data-act="back" aria-label="Back">‹</button>
+    <h1 id="title">DiveAttendance</h1>
+    <span id="sync" style="display:none"></span>
+  </div>
+  <nav id="bnav" aria-label="Main navigation">
+    <button data-act="nav-classes">Classes</button>
+    <button data-act="nav-attend">Attendance</button>
+    <button data-act="nav-students">Students</button>
+    <button data-act="nav-report">Report</button>
+    <button data-act="nav-settings">Settings</button>
+  </nav>
 </div>
 <main id="app"></main>
 <div id="modal"><div class="sheet" id="sheet"></div></div>
@@ -206,20 +232,28 @@ function go(view,extra={}){ui.stack.push({view:ui.view,groupId:ui.groupId,diverI
 function back(){const p=ui.stack.pop();if(p){Object.assign(ui,p)}else ui.view='home';render()}
 
 /* ---------- views ---------- */
+const NAV_TAB={home:'classes',roll:'attend',roster:'attend',students:'students',diver:'students',reports:'report',settings:'settings'};
 function render(){
   const app=document.getElementById('app'),title=document.getElementById('title'),bk=document.getElementById('back');
-  bk.style.display=ui.view==='home'?'none':'grid';
+  const isTop=['home','reports','students','settings'].includes(ui.view);
+  bk.style.display=isTop?'none':'grid';
   document.querySelectorAll('.fab').forEach(f=>f.remove());
   let h='';
-  if(ui.view==='home'){title.textContent='DiveAttendance';h=vHome()}
+  if(ui.view==='home'){title.textContent='Classes';h=vHome()}
   else if(ui.view==='roll'){title.textContent=grp(ui.groupId)?.name||'Class';h=vRoll()}
   else if(ui.view==='roster'){title.textContent='Roster';h=vRoster()}
+  else if(ui.view==='students'){title.textContent='Students';h=vStudents()}
   else if(ui.view==='diver'){title.textContent=dvr(ui.diverId)?.name||'Diver';h=vDiver()}
-  else if(ui.view==='reports'){title.textContent='Reports';h=vReports()}
+  else if(ui.view==='reports'){title.textContent='Report';h=vReports()}
   else if(ui.view==='settings'){title.textContent='Settings';h=vSettings()}
   app.innerHTML=h;
   if(ui.view==='home'&&S.groups.length)addFab('+ Class','add-group');
   updateSyncBadge();
+  const tab=NAV_TAB[ui.view]||'classes';
+  document.querySelectorAll('#bnav button').forEach(b=>{
+    const t=b.dataset.act?.replace('nav-','');
+    b.classList.toggle('active',t===tab);
+  });
 }
 function addFab(label,act){const b=document.createElement('button');b.className='fab';b.dataset.act=act;b.textContent=label;document.body.appendChild(b)}
 
@@ -229,7 +263,7 @@ function vHome(){
     <p style="margin-bottom:16px">Create your first class (for example "Tuesday Group A"), then add divers and start taking attendance.</p>
     <button class="btn pri" data-act="add-group">Create a class</button>
     <p class="mute" style="margin-top:24px">Already have divers in DiveDrills? Open Settings → Sync to import your roster.</p>
-    <button class="btn" data-act="go-settings" style="margin-top:8px">Open Settings</button></div>`;
+    <button class="btn" data-act="nav-settings" style="margin-top:8px">Open Settings</button></div>`;
   const t=today();
   return `<div class="h2">Classes · ${esc(fmtDate(t))}</div>`+gs.map(g=>{
     const n=groupDivers(g.id).length,c=counts(t,g.id),marked=n-c.none;
@@ -297,6 +331,24 @@ function vDiver(){
       <div class="grow"><div>${esc(fmtDate(r.date))}</div><div class="mute">${esc(grp(r.groupId)?.name||'')}${r.note?' · '+esc(r.note):''}</div></div></div>`).join(''):'<div class="mute" style="padding:12px 0">No attendance recorded yet.</div>'}</div>`;
 }
 
+function vStudents(){
+  const all=S.divers.filter(d=>d.active!==false).sort((a,b)=>a.name.localeCompare(b.name));
+  if(!all.length)return `<div class="empty"><div style="font-size:48px">👥</div><h2 style="margin:12px 0 8px">No students yet</h2><p>Add divers from a class roster, or import from DiveDrills in Settings.</p></div>`;
+  return `<div class="h2">${all.length} active student${all.length===1?'':'s'}</div>`+
+    all.map(d=>{
+      const gs=d.groupIds.map(g=>grp(g)?.name).filter(Boolean);
+      const st=diverStats(d.id,addDays(today(),-30),today(),null);
+      return `<div class="diver"><div class="row">
+        <div class="ava">${esc(initials(d.name))}</div>
+        <div class="grow" data-act="open-diver" data-id="${d.id}" style="cursor:pointer">
+          <div class="nm">${esc(d.name)}</div>
+          <div class="mute">${gs.length?gs.join(', '):'No class'}</div>
+        </div>
+        <div style="text-align:right;font-size:13px;color:var(--muted)">${st.rate===null?'–':st.rate+'%'}<div style="font-size:11px">30-day</div></div>
+      </div></div>`;
+    }).join('');
+}
+
 function reportRows(){
   const {from,to,groupId}=ui.rep,rows=[],dates=new Set();
   const divs=S.divers.filter(d=>d.active!==false&&(!groupId||d.groupIds.includes(groupId)));
@@ -347,18 +399,19 @@ function vSettings(){
 /* ---------- actions ---------- */
 const A={
  'back':()=>back(),
- 'go-reports':()=>go('reports'),
- 'go-settings':()=>go('settings'),
+ 'go-reports':()=>{ui.stack=[];ui.view='reports';render();window.scrollTo(0,0)},
+ 'go-settings':()=>{ui.stack=[];ui.view='settings';render();window.scrollTo(0,0)},
  'go-roster':()=>go('roster'),
- 'go-menu':()=>{modal(`<h3>Menu</h3><div class="suite">
-    <a href="#" data-act="m-home">🏠 Classes</a>
-    <a href="#" data-act="m-reports">📊 Reports</a>
-    <a href="#" data-act="m-settings">⚙️ Settings &amp; Sync</a>
-    <div class="h2" style="margin-top:14px">DiveDrills suite</div>
-    ${S.suite.map(s=>`<a href="${esc(s.url)}" ${s.url.startsWith('http')?'target="_blank" rel="noopener"':''}>${esc(s.name)} ↗</a>`).join('')}</div>`)},
- 'm-home':()=>{closeModal();ui.stack=[];ui.view='home';render()},
- 'm-reports':()=>{closeModal();go('reports')},
- 'm-settings':()=>{closeModal();go('settings')},
+ 'nav-classes':()=>{ui.stack=[];ui.view='home';render();window.scrollTo(0,0)},
+ 'nav-attend':()=>{
+   const gs=activeGroups();
+   if(!gs.length){toast('Create a class first');return}
+   if(gs.length===1){ui.stack=[];ui.date=today();ui.groupId=gs[0].id;ui.view='roll';render();window.scrollTo(0,0);return}
+   modal(`<h3>Take attendance for…</h3><div class="suite">${gs.map(g=>`<a href="#" data-act="nav-attend-group" data-id="${g.id}">${esc(g.name)}</a>`).join('')}</div>`)},
+ 'nav-attend-group':el=>{closeModal();ui.stack=[];ui.date=today();ui.groupId=el.dataset.id;ui.view='roll';render();window.scrollTo(0,0)},
+ 'nav-students':()=>{ui.stack=[];ui.view='students';render();window.scrollTo(0,0)},
+ 'nav-report':()=>{ui.stack=[];ui.view='reports';render();window.scrollTo(0,0)},
+ 'nav-settings':()=>{ui.stack=[];ui.view='settings';render();window.scrollTo(0,0)},
  'open-group':el=>{ui.date=today();go('roll',{groupId:el.dataset.id})},
  'open-diver':el=>go('diver',{diverId:el.dataset.id}),
  'date-prev':()=>{ui.date=addDays(ui.date,-1);render()},
