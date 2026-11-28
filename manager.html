@@ -193,6 +193,44 @@
       background: color-mix(in srgb, var(--accent) 5%, transparent);
     }
 
+    /* ── View / Edit toggle ──────────────────────────────── */
+    .vto-edit-btn {
+      margin-left: auto; flex-shrink: 0;
+      background: none; border: 1px solid var(--border);
+      color: var(--muted); border-radius: 6px; cursor: pointer;
+      font-size: 0.72rem; font-weight: 600; padding: 3px 10px;
+      transition: border-color .12s, color .12s, background .12s;
+    }
+    .vto-edit-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .vto-card.editing .vto-edit-btn {
+      background: var(--accent); border-color: var(--accent);
+      color: #fff;
+    }
+    .vto-view-content { font-size: 0.92rem; color: var(--text); line-height: 1.6; white-space: pre-wrap; }
+    .vto-view-empty { font-size: 0.88rem; color: var(--muted); font-style: italic; }
+    .vto-view-value { padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .vto-view-value:last-child { border-bottom: none; }
+    .vto-view-value-title { font-size: 0.95rem; font-weight: 700; color: var(--text); }
+    .vto-view-value-desc { font-size: 0.84rem; color: var(--muted); margin-top: 2px; }
+    .vto-view-focus-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .vto-view-focus-row:last-child { border-bottom: none; }
+    .vto-view-focus-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex-shrink: 0; margin-top: 6px; }
+    .vto-view-focus-label { font-size: 0.7rem; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 2px; }
+    .vto-view-focus-text { font-size: 0.9rem; color: var(--text); line-height: 1.5; }
+    .vto-view-metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .vto-view-metric { background: var(--raised); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+    .vto-view-metric-label { font-size: 0.68rem; font-weight: 700; color: var(--green); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 3px; }
+    .vto-view-metric-value { font-size: 1.3rem; font-weight: 800; color: var(--text); }
+    .vto-view-metric-value.empty { color: var(--muted); font-weight: 400; font-size: 1rem; font-style: italic; }
+    .vto-view-looks-label { font-size: 0.72rem; font-weight: 700; color: var(--green); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 6px; }
+    .vto-edit-fields { display: flex; flex-direction: column; gap: 0; }
+    .vto-edit-fields .target-body:focus,
+    .vto-edit-fields .vto-item-title:focus,
+    .vto-edit-fields .vto-item-desc:focus {
+      background: color-mix(in srgb, var(--accent) 6%, var(--raised));
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent);
+    }
+
     .vto-item-remove {
       float: right; background: none; border: none;
       color: var(--muted); cursor: pointer; font-size: 0.9rem;
@@ -882,60 +920,55 @@
       <!-- ROW 1: Vision · Core Values · Core Focus -->
 
       <!-- VISION -->
-      <div class="vto-card vto-vision">
+      <div class="vto-card vto-vision" id="card-vision">
         <div class="vto-card-head">
           <div class="vto-accent-bar"></div>
           <span class="vto-section-label">Vision</span>
+          <button class="vto-edit-btn" onclick="vtoToggleEdit('vision')" id="edit-btn-vision">✏︎ Edit</button>
         </div>
-        <div class="vto-card-body" id="vision-body">
-          <!-- rendered by JS -->
-        </div>
+        <div class="vto-card-body" id="vision-body"></div>
       </div>
 
       <!-- CORE VALUES -->
-      <div class="vto-card vto-values">
+      <div class="vto-card vto-values" id="card-values">
         <div class="vto-card-head">
           <div class="vto-accent-bar"></div>
           <span class="vto-section-label">Core Values</span>
+          <button class="vto-edit-btn" onclick="vtoToggleEdit('values')" id="edit-btn-values">✏︎ Edit</button>
         </div>
-        <div class="vto-card-body" id="values-body">
-          <!-- rendered by JS -->
-        </div>
+        <div class="vto-card-body" id="values-body"></div>
       </div>
 
       <!-- CORE FOCUS -->
-      <div class="vto-card vto-focus">
+      <div class="vto-card vto-focus" id="card-focus">
         <div class="vto-card-head">
           <div class="vto-accent-bar"></div>
           <span class="vto-section-label">Core Focus</span>
+          <button class="vto-edit-btn" onclick="vtoToggleEdit('focus')" id="edit-btn-focus">✏︎ Edit</button>
         </div>
-        <div class="vto-card-body" id="focus-body">
-          <!-- rendered by JS -->
-        </div>
+        <div class="vto-card-body" id="focus-body"></div>
       </div>
 
       <!-- ROW 2: 10-Year Target · 3-Year Picture · 1-Year Plan -->
 
       <!-- 10-YEAR TARGET -->
-      <div class="vto-card vto-10yr">
+      <div class="vto-card vto-10yr" id="card-target">
         <div class="vto-card-head">
           <div class="vto-accent-bar"></div>
           <span class="vto-section-label">10-Year Target</span>
+          <button class="vto-edit-btn" onclick="vtoToggleEdit('target')" id="edit-btn-target">✏︎ Edit</button>
         </div>
-        <div class="vto-card-body" id="target-body">
-          <!-- rendered by JS -->
-        </div>
+        <div class="vto-card-body" id="target-body"></div>
       </div>
 
       <!-- 3-YEAR PICTURE -->
-      <div class="vto-card vto-3yr">
+      <div class="vto-card vto-3yr" id="card-threeyear">
         <div class="vto-card-head">
           <div class="vto-accent-bar"></div>
           <span class="vto-section-label">3-Year Picture</span>
+          <button class="vto-edit-btn" onclick="vtoToggleEdit('threeyear')" id="edit-btn-threeyear">✏︎ Edit</button>
         </div>
-        <div class="vto-card-body" id="threeyear-body">
-          <!-- rendered by JS -->
-        </div>
+        <div class="vto-card-body" id="threeyear-body"></div>
       </div>
 
       <!-- 1-YEAR PLAN -->
@@ -1349,6 +1382,7 @@
   const user = await Auth.init(true);
   if (!user) return;
   if (user.role !== 'coach') { window.location.href = '/login.html'; return; }
+  vtoCanEdit = user.email === 'devries.cliff@gmail.com' || user.is_super_user === true;
   document.getElementById('dmgr-coach').textContent = user.full_name || '';
   initManager();
 })();
@@ -1389,6 +1423,7 @@ const DEFAULTS = {
 /* ── State ──────────────────────────────────────────────── */
 let vtoData = null;
 let saveTimer = null;
+let vtoCanEdit = false;
 
 function setStatus(state, msg) {
   const el = document.getElementById('save-status');
@@ -1477,101 +1512,157 @@ function bindResize(el) {
   el.addEventListener('input', () => autoResize(el));
 }
 
+/* ── View / Edit toggle dispatcher ─────────────────────── */
+const vtoEditState = {};
+function vtoToggleEdit(key) {
+  if (!vtoCanEdit) return;
+  vtoEditState[key] = !vtoEditState[key];
+  const card = document.getElementById('card-' + key);
+  const btn  = document.getElementById('edit-btn-' + key);
+  if (vtoEditState[key]) {
+    card.classList.add('editing');
+    btn.textContent = '✓ Done';
+  } else {
+    card.classList.remove('editing');
+    btn.textContent = '✏︎ Edit';
+  }
+  const renders = { vision: renderVision, values: renderValues, focus: renderFocus, target: renderTarget, threeyear: renderThreeYear };
+  renders[key]?.();
+  if (vtoEditState[key]) {
+    const firstInput = card.querySelector('textarea,input');
+    firstInput?.focus();
+  }
+}
+
 /* ── Vision ─────────────────────────────────────────────── */
 function renderVision() {
   const body = document.getElementById('vision-body');
   const v = vtoData.vision || '';
-  body.innerHTML = `<textarea class="target-body" rows="6" id="vision-desc" placeholder="Describe your long-term vision…">${esc(v)}</textarea>`;
-  const ta = document.getElementById('vision-desc');
-  bindResize(ta);
-  ta.addEventListener('input', e => { vtoData.vision = e.target.value; scheduleSave(); });
+  if (vtoEditState.vision) {
+    body.innerHTML = `<textarea class="target-body" rows="6" id="vision-desc" placeholder="Describe your long-term vision…">${esc(v)}</textarea>`;
+    const ta = document.getElementById('vision-desc');
+    bindResize(ta);
+    ta.addEventListener('input', e => { vtoData.vision = e.target.value; scheduleSave(); });
+  } else {
+    body.innerHTML = v
+      ? `<div class="vto-view-content">${esc(v)}</div>`
+      : `<div class="vto-view-empty">No vision set — click Edit to add one.</div>`;
+  }
 }
 
 /* ── Core Values ────────────────────────────────────────── */
 function renderValues() {
   const body = document.getElementById('values-body');
   const vals = vtoData.core_values || [];
-  body.innerHTML = vals.map((v, i) => `
-    <div class="vto-item" data-vi="${i}">
-      <button class="vto-item-remove" data-vi="${i}" title="Remove">✕</button>
-      <textarea class="vto-item-title" rows="1" placeholder="Value name" data-vi="${i}" data-field="title">${esc(v.title || '')}</textarea>
-      <textarea class="vto-item-desc"  rows="2" placeholder="What this means in practice…" data-vi="${i}" data-field="desc">${esc(v.desc || '')}</textarea>
-    </div>`).join('') +
-    `<button class="vto-add-btn" id="values-add">+ Add value</button>`;
+  if (vtoEditState.values) {
+    body.innerHTML = vals.map((v, i) => `
+      <div class="vto-item" data-vi="${i}">
+        <button class="vto-item-remove" data-vi="${i}" title="Remove">✕</button>
+        <textarea class="vto-item-title" rows="1" placeholder="Value name" data-vi="${i}" data-field="title">${esc(v.title || '')}</textarea>
+        <textarea class="vto-item-desc"  rows="2" placeholder="What this means in practice…" data-vi="${i}" data-field="desc">${esc(v.desc || '')}</textarea>
+      </div>`).join('') +
+      `<button class="vto-add-btn" id="values-add">+ Add value</button>`;
 
-  body.querySelectorAll('textarea').forEach(ta => {
-    bindResize(ta);
-    ta.addEventListener('input', e => {
-      const i = +e.target.dataset.vi, f = e.target.dataset.field;
-      vtoData.core_values[i][f] = e.target.value;
-      scheduleSave();
+    body.querySelectorAll('textarea').forEach(ta => {
+      bindResize(ta);
+      ta.addEventListener('input', e => {
+        const i = +e.target.dataset.vi, f = e.target.dataset.field;
+        vtoData.core_values[i][f] = e.target.value;
+        scheduleSave();
+      });
     });
-  });
-  body.querySelectorAll('.vto-item-remove').forEach(btn => {
-    btn.addEventListener('click', e => {
-      const i = +e.target.dataset.vi;
-      vtoData.core_values.splice(i, 1);
+    body.querySelectorAll('.vto-item-remove').forEach(btn => {
+      btn.addEventListener('click', e => {
+        const i = +e.target.dataset.vi;
+        vtoData.core_values.splice(i, 1);
+        renderValues(); scheduleSave();
+      });
+    });
+    document.getElementById('values-add').addEventListener('click', () => {
+      vtoData.core_values.push({ title: '', desc: '' });
       renderValues(); scheduleSave();
+      body.querySelectorAll('.vto-item-title').at(-1)?.focus();
     });
-  });
-  document.getElementById('values-add').addEventListener('click', () => {
-    vtoData.core_values.push({ title: '', desc: '' });
-    renderValues(); scheduleSave();
-    body.querySelectorAll('.vto-item-title').at(-1)?.focus();
-  });
+  } else {
+    if (!vals.length) {
+      body.innerHTML = `<div class="vto-view-empty">No values set — click Edit to add some.</div>`;
+    } else {
+      body.innerHTML = vals.map(v => `
+        <div class="vto-view-value">
+          <div class="vto-view-value-title">${esc(v.title || '—')}</div>
+          ${v.desc ? `<div class="vto-view-value-desc">${esc(v.desc)}</div>` : ''}
+        </div>`).join('');
+    }
+  }
 }
 
 /* ── Core Focus ─────────────────────────────────────────── */
 function renderFocus() {
   const body = document.getElementById('focus-body');
   const f = vtoData.core_focus || {};
-  body.innerHTML = `
-    <div class="focus-item">
-      <div class="focus-dot"></div>
-      <div class="focus-content">
-        <div class="focus-label">Purpose</div>
-        <textarea class="vto-item-title" rows="2" id="focus-purpose" placeholder="Why we exist…">${esc(f.purpose || '')}</textarea>
+  if (vtoEditState.focus) {
+    body.innerHTML = `
+      <div class="focus-item">
+        <div class="focus-dot"></div>
+        <div class="focus-content">
+          <div class="focus-label">Purpose</div>
+          <textarea class="vto-item-title" rows="2" id="focus-purpose" placeholder="Why we exist…">${esc(f.purpose || '')}</textarea>
+        </div>
       </div>
-    </div>
-    <div class="focus-item">
-      <div class="focus-dot"></div>
-      <div class="focus-content">
-        <div class="focus-label">Niche</div>
-        <textarea class="vto-item-title" rows="2" id="focus-niche" placeholder="Who we serve…">${esc(f.niche || '')}</textarea>
-      </div>
-    </div>`;
-
-  ['purpose', 'niche'].forEach(field => {
-    const ta = document.getElementById('focus-' + field);
-    bindResize(ta);
-    ta.addEventListener('input', e => {
-      vtoData.core_focus[field] = e.target.value;
-      scheduleSave();
+      <div class="focus-item">
+        <div class="focus-dot"></div>
+        <div class="focus-content">
+          <div class="focus-label">Niche</div>
+          <textarea class="vto-item-title" rows="2" id="focus-niche" placeholder="Who we serve…">${esc(f.niche || '')}</textarea>
+        </div>
+      </div>`;
+    ['purpose', 'niche'].forEach(field => {
+      const ta = document.getElementById('focus-' + field);
+      bindResize(ta);
+      ta.addEventListener('input', e => { vtoData.core_focus[field] = e.target.value; scheduleSave(); });
     });
-  });
+  } else {
+    const rows = [
+      { label: 'Purpose', text: f.purpose },
+      { label: 'Niche',   text: f.niche   },
+    ];
+    const hasContent = rows.some(r => r.text);
+    body.innerHTML = hasContent
+      ? rows.map(r => `
+          <div class="vto-view-focus-row">
+            <div class="vto-view-focus-dot"></div>
+            <div>
+              <div class="vto-view-focus-label">${r.label}</div>
+              <div class="vto-view-focus-text">${r.text ? esc(r.text) : `<span style="color:var(--muted);font-style:italic">Not set</span>`}</div>
+            </div>
+          </div>`).join('')
+      : `<div class="vto-view-empty">No core focus set — click Edit to add one.</div>`;
+  }
 }
 
 /* ── 10-Year Target ─────────────────────────────────────── */
 function renderTarget() {
   const body = document.getElementById('target-body');
   const t = vtoData.ten_year_target || {};
-  body.innerHTML = `
-    <textarea class="target-body" rows="5" id="target-desc" placeholder="Describe your 10-year target…">${esc(t.description || '')}</textarea>
-    <div class="target-date-row">
-      <span class="target-date-label">Target date</span>
-      <input type="date" class="target-date-input" id="target-date" value="${esc(t.target_date || '')}">
-    </div>`;
-
-  const ta = document.getElementById('target-desc');
-  bindResize(ta);
-  ta.addEventListener('input', e => {
-    vtoData.ten_year_target.description = e.target.value;
-    scheduleSave();
-  });
-  document.getElementById('target-date').addEventListener('change', e => {
-    vtoData.ten_year_target.target_date = e.target.value;
-    scheduleSave();
-  });
+  if (vtoEditState.target) {
+    body.innerHTML = `
+      <textarea class="target-body" rows="5" id="target-desc" placeholder="Describe your 10-year target…">${esc(t.description || '')}</textarea>
+      <div class="target-date-row">
+        <span class="target-date-label">Target date</span>
+        <input type="date" class="target-date-input" id="target-date" value="${esc(t.target_date || '')}">
+      </div>`;
+    const ta = document.getElementById('target-desc');
+    bindResize(ta);
+    ta.addEventListener('input', e => { vtoData.ten_year_target.description = e.target.value; scheduleSave(); });
+    document.getElementById('target-date').addEventListener('change', e => { vtoData.ten_year_target.target_date = e.target.value; scheduleSave(); });
+  } else {
+    const desc = t.description || '';
+    const date = t.target_date ? new Date(t.target_date + 'T00:00:00').toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' }) : null;
+    body.innerHTML = desc
+      ? `<div class="vto-view-content">${esc(desc)}</div>
+         ${date ? `<div class="target-date-row" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)"><span class="target-date-label">Target date</span><span style="font-size:.85rem;font-weight:600;color:var(--gold)">${esc(date)}</span></div>` : ''}`
+      : `<div class="vto-view-empty">No target set — click Edit to add one.</div>`;
+  }
 }
 
 /* ── Marketing Strategy ─────────────────────────────────── */
@@ -1635,31 +1726,56 @@ function renderThreeYear() {
   const ty = vtoData.three_year || {};
   const metrics = ty.metrics || [];
 
-  body.innerHTML = `
-    <div class="threeyear-metrics" id="metrics-grid">
-      ${metrics.map((m, i) => `
-        <div class="metric-box">
-          <input class="mkt-item-input metric-label" value="${esc(m.label || '')}" data-mi="${i}" data-mf="label" placeholder="Label" style="color:var(--green);font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;">
-          <input class="metric-value" value="${esc(m.value || '')}" data-mi="${i}" data-mf="value" placeholder="—">
-        </div>`).join('')}
-    </div>
-    <div style="margin-bottom:8px;font-size:0.72rem;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:.08em">Looks like</div>
-    <textarea class="vto-item-title" rows="3" id="threeyear-looks" placeholder="What does success look like in 3 years?">${esc(ty.looks_like || '')}</textarea>`;
+  if (vtoEditState.threeyear) {
+    body.innerHTML = `
+      <div class="threeyear-metrics" id="metrics-grid">
+        ${metrics.map((m, i) => `
+          <div class="metric-box">
+            <input class="mkt-item-input metric-label" value="${esc(m.label || '')}" data-mi="${i}" data-mf="label" placeholder="Label" style="color:var(--green);font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;">
+            <input class="metric-value" value="${esc(m.value || '')}" data-mi="${i}" data-mf="value" placeholder="—">
+          </div>`).join('')}
+        <div class="metric-box" style="border-style:dashed;cursor:pointer;display:flex;align-items:center;justify-content:center;" onclick="vtoAddMetric()">
+          <span style="color:var(--muted);font-size:.82rem">+ Add metric</span>
+        </div>
+      </div>
+      <div style="margin-bottom:8px;font-size:0.72rem;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:.08em">Looks like</div>
+      <textarea class="vto-item-title" rows="3" id="threeyear-looks" placeholder="What does success look like in 3 years?">${esc(ty.looks_like || '')}</textarea>`;
 
-  body.querySelectorAll('[data-mi]').forEach(inp => {
-    inp.addEventListener('input', e => {
-      const i = +e.target.dataset.mi, f = e.target.dataset.mf;
-      if (!vtoData.three_year.metrics[i]) vtoData.three_year.metrics[i] = {};
-      vtoData.three_year.metrics[i][f] = e.target.value;
-      scheduleSave();
+    body.querySelectorAll('[data-mi]').forEach(inp => {
+      inp.addEventListener('input', e => {
+        const i = +e.target.dataset.mi, f = e.target.dataset.mf;
+        if (!vtoData.three_year.metrics[i]) vtoData.three_year.metrics[i] = {};
+        vtoData.three_year.metrics[i][f] = e.target.value;
+        scheduleSave();
+      });
     });
-  });
-  const ta = document.getElementById('threeyear-looks');
-  bindResize(ta);
-  ta.addEventListener('input', e => {
-    vtoData.three_year.looks_like = e.target.value;
-    scheduleSave();
-  });
+    const ta = document.getElementById('threeyear-looks');
+    bindResize(ta);
+    ta.addEventListener('input', e => { vtoData.three_year.looks_like = e.target.value; scheduleSave(); });
+  } else {
+    const hasMetrics = metrics.some(m => m.label || m.value);
+    const looksLike  = ty.looks_like || '';
+    if (!hasMetrics && !looksLike) {
+      body.innerHTML = `<div class="vto-view-empty">No 3-year picture set — click Edit to add one.</div>`;
+    } else {
+      body.innerHTML =
+        (hasMetrics ? `<div class="vto-view-metric-grid">${metrics.map(m => `
+          <div class="vto-view-metric">
+            <div class="vto-view-metric-label">${esc(m.label || 'Metric')}</div>
+            <div class="vto-view-metric-value${m.value ? '' : ' empty'}">${esc(m.value || '—')}</div>
+          </div>`).join('')}</div>` : '') +
+        (looksLike ? `<div class="vto-view-looks-label">Looks like</div><div class="vto-view-content">${esc(looksLike)}</div>` : '');
+    }
+  }
+}
+
+function vtoAddMetric() {
+  if (!vtoData.three_year) vtoData.three_year = {};
+  if (!vtoData.three_year.metrics) vtoData.three_year.metrics = [];
+  vtoData.three_year.metrics.push({ label: '', value: '' });
+  scheduleSave();
+  renderThreeYear();
+  document.getElementById('threeyear-body').querySelectorAll('.metric-label').at(-1)?.focus();
 }
 
 /* ── Render all (vision tab) ────────────────────────────── */
@@ -1670,6 +1786,9 @@ function renderAll() {
   renderTarget();
   renderThreeYear();
   renderOneYear();
+  if (!vtoCanEdit) {
+    document.querySelectorAll('.vto-edit-btn').forEach(b => { b.style.display = 'none'; });
+  }
 }
 
 function renderOneYear() {
