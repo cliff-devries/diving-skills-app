@@ -147,6 +147,31 @@ select.in{color-scheme:dark}
 #bnav button:hover{color:var(--text)}
 #bnav button.active{color:var(--accent);border-bottom-color:var(--accent)}
 
+/* ---- Attendance nav row ---- */
+.att-nav{display:flex;align-items:center;gap:4px;padding:10px 0 4px}
+.att-nav-arr{flex:none;border:0;background:transparent;color:var(--muted);font-size:1.6rem;line-height:1;padding:4px 8px;cursor:pointer;border-radius:8px;-webkit-tap-highlight-color:transparent;transition:color .15s}
+.att-nav-arr:hover,.att-nav-arr:active{color:var(--text)}
+.att-nav-label{flex:1;border:0;background:transparent;color:var(--text);font-size:1rem;font-weight:700;text-align:center;cursor:pointer;padding:6px 4px;border-radius:8px;-webkit-tap-highlight-color:transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.att-nav-label:hover{color:var(--accent)}
+.att-nav-mode{flex:none;border:1px solid var(--border);background:var(--surface-raised);color:var(--muted);font-size:1rem;padding:5px 9px;border-radius:8px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .15s,background .15s,border-color .15s}
+.att-nav-mode.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* ---- month calendar ---- */
+.cal-grid{width:100%;border-collapse:collapse;margin:4px 0 2px}
+.cal-row{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:2px}
+.cal-head{margin-bottom:4px}
+.cal-dow{font-size:11px;font-weight:600;color:var(--muted);text-align:center;padding:4px 0;text-transform:uppercase;letter-spacing:.04em}
+.cal-cell{position:relative;min-height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:10px;border:0;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .12s}
+.cal-empty{pointer-events:none}
+.cal-day:hover{background:var(--surface-raised)}
+.cal-num{font-size:15px;font-weight:600;color:var(--muted)}
+.cal-day:hover .cal-num,.cal-day .cal-num{color:var(--text)}
+.cal-today{background:var(--surface-raised)}
+.cal-today .cal-num{color:var(--accent);font-weight:800}
+.cal-sel{background:var(--accent)!important}
+.cal-sel .cal-num{color:#fff!important}
+.cal-dot{display:block;width:5px;height:5px;border-radius:50%;margin-top:3px}
+
 /* ---- week strip (Attendance tab) ---- */
 .week-strip{display:flex;gap:6px;padding:12px 2px;overflow-x:auto;scrollbar-width:none}
 .week-strip::-webkit-scrollbar{display:none}
@@ -241,7 +266,7 @@ let S=load();
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s){const b=blank();return{...b,...s,sync:{...b.sync,...s.sync}}}}catch(e){}return blank()}
 let saveT;
 function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Storage full')}},50);scheduleSync()}
-let ui={view:'home',groupId:null,date:today(),diverId:null,attendDate:'',rep:{type:'daily',from:addDays(today(),-30),to:today(),groupId:'',diverId:''},stack:[]};
+let ui={view:'home',groupId:null,date:today(),diverId:null,attendDate:'',attendView:'week',rep:{type:'daily',from:addDays(today(),-30),to:today(),groupId:'',diverId:''},stack:[]};
 
 /* Supabase session from auth.js — set after initAuth() */
 let authToken='';
@@ -326,6 +351,19 @@ function render(){
       });
     }
   }
+  if(ui.view==='attend'){
+    const zone=document.getElementById('app');
+    let sx=0,sy=0;
+    const onStart=e=>{const t=e.touches?.[0]||e;sx=t.clientX;sy=t.clientY};
+    const onEnd=e=>{
+      const t=e.changedTouches?.[0]||e;
+      const dx=t.clientX-sx,dy=t.clientY-sy;
+      if(Math.abs(dx)<40||Math.abs(dx)<Math.abs(dy)*1.2)return;
+      dx<0?actions['attend-next']():actions['attend-prev']();
+    };
+    zone.addEventListener('touchstart',onStart,{passive:true});
+    zone.addEventListener('touchend',onEnd,{passive:true});
+  }
 }
 function addFab(label,act){const b=document.createElement('button');b.className='fab';b.dataset.act=act;b.textContent=label;document.body.appendChild(b)}
 
@@ -359,25 +397,73 @@ function scheduleMatchesDay(when,dow){
   return w.includes(names[dow]);
 }
 
+function monthLabel(dateStr){return new Date(dateStr+'T12:00:00').toLocaleDateString(undefined,{month:'long',year:'numeric'})}
+function weekLabel(dateStr){const days=weekDays(dateStr);const a=new Date(days[0]+'T12:00:00'),b=new Date(days[6]+'T12:00:00');const mo=a.toLocaleDateString(undefined,{month:'short'});const mo2=b.toLocaleDateString(undefined,{month:'short'});return mo===mo2?`${mo} ${a.getDate()}–${b.getDate()}, ${b.getFullYear()}`:`${mo} ${a.getDate()} – ${mo2} ${b.getDate()}, ${b.getFullYear()}`}
+function daysInMonth(dateStr){const d=new Date(dateStr+'T12:00:00');return new Date(d.getFullYear(),d.getMonth()+1,0).getDate()}
+function firstOfMonth(dateStr){const d=new Date(dateStr+'T12:00:00');return ymd(new Date(d.getFullYear(),d.getMonth(),1))}
+function calMonth(gs,sel,todayStr){
+  const fom=firstOfMonth(sel);
+  const dim=daysInMonth(sel);
+  const startDow=dayOfWeek(fom);
+  const cells=[];
+  for(let i=0;i<startDow;i++)cells.push(null);
+  for(let d=1;d<=dim;d++){const ds=fom.slice(0,8)+String(d).padStart(2,'0');cells.push(ds)}
+  while(cells.length%7!==0)cells.push(null);
+  const weeks=[];for(let i=0;i<cells.length;i+=7)weeks.push(cells.slice(i,i+7));
+  let h=`<div class="cal-grid"><div class="cal-row cal-head">`;
+  DOW_ABBR.forEach(n=>h+=`<div class="cal-cell cal-dow">${n}</div>`);
+  h+=`</div>`;
+  weeks.forEach(wk=>{
+    h+=`<div class="cal-row">`;
+    wk.forEach(ds=>{
+      if(!ds){h+=`<div class="cal-cell cal-empty"></div>`;return}
+      const dow=dayOfWeek(ds);
+      const hasClass=gs.some(g=>scheduleMatchesDay(g.when,dow));
+      const isSel=ds===sel,isToday=ds===todayStr;
+      const marked=gs.reduce((acc,g)=>{const c=counts(ds,g.id);return acc+groupDivers(g.id).length-c.none},0);
+      const total=gs.reduce((acc,g)=>acc+groupDivers(g.id).length,0);
+      h+=`<button class="cal-cell cal-day${isSel?' cal-sel':''}${isToday&&!isSel?' cal-today':''}" data-act="attend-day" data-date="${ds}">
+        <span class="cal-num">${parseInt(ds.slice(8),10)}</span>
+        ${hasClass&&marked>0?`<span class="cal-dot" style="background:var(--accent)"></span>`:''}
+        ${hasClass&&marked===0?`<span class="cal-dot" style="background:var(--border)"></span>`:''}
+      </button>`;
+    });
+    h+=`</div>`;
+  });
+  h+=`</div>`;
+  return h;
+}
 function vAttend(){
   const gs=activeGroups();
   if(!gs.length)return `<div class="empty"><div style="font-size:48px">📋</div><h2 style="margin:12px 0 8px">No classes yet</h2><p>Create a class first from the Classes tab.</p><button class="btn pri" data-act="nav-classes">Go to Classes</button></div>`;
   const sel=ui.attendDate||today();
-  const days=weekDays(sel);
-  const dow=dayOfWeek(sel);
   const todayStr=today();
-  let h=`<div class="week-strip">`;
-  days.forEach(d=>{
-    const dd=dayOfWeek(d);
-    const num=parseInt(d.slice(8),10);
-    const isToday=d===todayStr;
-    const isSel=d===sel;
-    h+=`<button class="day-chip${isSel?' sel':''}${isToday&&!isSel?' today':''}" data-act="attend-day" data-date="${d}">
-      <span class="day-dow">${DOW_ABBR[dd]}</span>
-      <span class="day-num">${num}</span>
-    </button>`;
-  });
-  h+=`</div>`;
+  const isMonth=ui.attendView==='month';
+  const label=isMonth?monthLabel(sel):weekLabel(sel);
+  let h=`<div class="att-nav">
+    <button class="att-nav-arr" data-act="attend-prev" aria-label="Previous">‹</button>
+    <button class="att-nav-label" data-act="attend-toggle-view">${label}</button>
+    <button class="att-nav-arr" data-act="attend-next" aria-label="Next">›</button>
+    <button class="att-nav-mode${isMonth?' on':''}" data-act="attend-toggle-view" aria-label="Toggle month/week view" title="Month view">▦</button>
+  </div>`;
+  if(isMonth){
+    h+=calMonth(gs,sel,todayStr);
+  }else{
+    const days=weekDays(sel);
+    h+=`<div class="week-strip" id="att-week-strip">`;
+    days.forEach(d=>{
+      const dd=dayOfWeek(d);
+      const num=parseInt(d.slice(8),10);
+      const isToday=d===todayStr;
+      const isSel=d===sel;
+      h+=`<button class="day-chip${isSel?' sel':''}${isToday&&!isSel?' today':''}" data-act="attend-day" data-date="${d}">
+        <span class="day-dow">${DOW_ABBR[dd]}</span>
+        <span class="day-num">${num}</span>
+      </button>`;
+    });
+    h+=`</div>`;
+  }
+  const dow=dayOfWeek(sel);
   const dayGs=gs.filter(g=>scheduleMatchesDay(g.when,dow));
   const showGs=dayGs.length?dayGs:gs;
   h+=`<div class="h2">${esc(fmtDate(sel))}</div>`;
@@ -609,6 +695,9 @@ const A={
  'nav-classes':()=>{ui.stack=[];ui.view='home';render();window.scrollTo(0,0)},
  'nav-attend':()=>{ui.stack=[];if(!ui.attendDate)ui.attendDate=today();ui.view='attend';render();window.scrollTo(0,0)},
  'attend-day':el=>{ui.attendDate=el.dataset.date;render()},
+ 'attend-prev':()=>{if(ui.attendView==='month'){const d=new Date((ui.attendDate||today())+'T12:00:00');ui.attendDate=ymd(new Date(d.getFullYear(),d.getMonth()-1,1))}else{ui.attendDate=addDays(ui.attendDate||today(),-7)}render()},
+ 'attend-next':()=>{if(ui.attendView==='month'){const d=new Date((ui.attendDate||today())+'T12:00:00');ui.attendDate=ymd(new Date(d.getFullYear(),d.getMonth()+1,1))}else{ui.attendDate=addDays(ui.attendDate||today(),7)}render()},
+ 'attend-toggle-view':()=>{ui.attendView=ui.attendView==='month'?'week':'month';render()},
  'attend-class':el=>{ui.stack=[];ui.date=el.dataset.date;ui.groupId=el.dataset.id;ui.view='roll';render();window.scrollTo(0,0)},
  'nav-attend-group':el=>{closeModal();ui.stack=[];ui.date=today();ui.groupId=el.dataset.id;ui.view='roll';render();window.scrollTo(0,0)},
  'nav-students':()=>{ui.stack=[];ui.view='students';render();window.scrollTo(0,0)},
