@@ -1590,44 +1590,11 @@ function saveSimpleForm(key,id){
 /* ============================= DASHBOARD ============================= */
 function renderDashboard(container){
   container.innerHTML = pageHeader('Dashboard') +
-    `<div class="feature-card-grid">
-      <div class="feature-card" onclick="navigate('builder')">
-        <div class="feature-card-icon">🏗️</div>
-        <div class="feature-card-title">Practice Builder</div>
-        <div class="feature-card-sub">Build a new practice plan</div>
-      </div>
-      <div class="feature-card" onclick="navigate('plans')">
-        <div class="feature-card-icon">📋</div>
-        <div class="feature-card-title">Practice Plans</div>
-        <div class="feature-card-sub">View and manage your practice plans</div>
-      </div>
-    </div>
-    <div class="grid-dash">
-      <div class="card">
-        <h2 style="font-size:1.15rem;margin-bottom:14px;">Calendar</h2>
-        <div id="dashCalHost"></div>
-      </div>
-      <div class="card">
-        <h3 style="font-size:.95rem;margin-bottom:10px;">Upcoming Practice Plans</h3>
-        <div id="dashUpcoming"></div>
-      </div>
-    </div>
-    <a class="card dashboard-backcard" href="hub.html">
-      <span class="nav-icon">←</span><span>DiveCentral</span>
-    </a>`;
+    `<div class="card">
+      <h2 style="font-size:1.15rem;margin-bottom:14px;">Calendar</h2>
+      <div id="dashCalHost"></div>
+    </div>`;
   mountMiniMonthCalendar(document.getElementById('dashCalHost'));
-  const upcoming=[...DB.plans].sort((a,b)=>a.date.localeCompare(b.date)).filter(p=>p.date>=todayISO()).slice(0,5);
-  const upEl=document.getElementById('dashUpcoming');
-  if(upcoming.length===0){upEl.innerHTML='<p class="mutedtext">No upcoming plans. Use Practice Builder to create one.</p>';}
-  else{
-    upEl.innerHTML=upcoming.map(p=>{
-      const d=new Date(p.date+'T00:00:00');
-      return `<div class="upcoming-item" style="cursor:pointer" onclick="navigate('plans/edit/${p.id}')">
-        <div class="date-pill"><div class="d">${d.getDate()}</div><div class="m">${d.toLocaleDateString('en-US',{month:'short'})}</div></div>
-        <div><div style="font-weight:600;">${esc(p.name)}</div><div class="mutedtext">${p.startTime} ${p.ampm}${p.location?' · '+esc(p.location):''}</div></div>
-      </div>`;
-    }).join('');
-  }
 }
 
 /* ============================= PRACTICE DETAILS ============================= */
