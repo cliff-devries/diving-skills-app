@@ -147,6 +147,12 @@ select.in{color-scheme:dark}
 #bnav button:hover{color:var(--text)}
 #bnav button.active{color:var(--accent);border-bottom-color:var(--accent)}
 
+/* ---- DiveCentral back bar ---- */
+.att-backbar{display:flex;padding:10px 20px;background:var(--surface);border-bottom:1px solid var(--border)}
+.att-backbar a{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.8rem;font-weight:600;text-decoration:none}
+.att-backbar a:hover{color:var(--accent)}
+@media(min-width:768px){.att-backbar{display:none}}
+
 /* ---- Attendance nav row ---- */
 .att-nav{display:flex;align-items:center;gap:4px;padding:10px 0 4px}
 .att-nav-arr{flex:none;border:0;background:transparent;color:var(--muted);font-size:1.6rem;line-height:1;padding:4px 8px;cursor:pointer;border-radius:8px;-webkit-tap-highlight-color:transparent;transition:color .15s}
@@ -216,6 +222,8 @@ select.in{color-scheme:dark}
 </style>
 </head>
 <body>
+
+<div class="att-backbar"><a href="hub.html">⬡ DiveCentral</a></div>
 
 <header id="topwrap">
   <div id="top">
