@@ -1162,14 +1162,14 @@ function renderAll() {
 /* ---------- views (hash tabs: #dashboard #leads #contacts #reports) ---------- */
 
 const VIEWS = ['dashboard', 'leads', 'services', 'emails', 'activities', 'reports', 'followup', 'newthismonth', 'droppedthismonth', 'lead'];
-let currentView = 'leads';
+let currentView = 'dashboard';
 let lastTabView = 'dashboard';
 
 // Hash routes: #dashboard #leads #services #emails #activities #reports, plus
 // #lead/<id> for the full-page lead detail (not a tab).
 function showView() {
   const [want, arg] = location.hash.replace('#', '').split('/');
-  currentView = VIEWS.includes(want) ? want : 'leads';
+  currentView = VIEWS.includes(want) ? want : 'dashboard';
   if (currentView === 'lead' && !arg) currentView = 'leads';
   if (currentView !== 'lead') lastTabView = currentView;
   VIEWS.forEach(v => { document.getElementById('view-' + v).hidden = v !== currentView; });
