@@ -8,37 +8,46 @@
 <title>DiveAttendance — Upstate Diving</title>
 <style>
 :root{
-  --bg:#0f0f0f;--surface:#1a1a1a;--surface-raised:#202020;--border:#2a2a2a;
-  --text:#f5f5f5;--muted:#9a9a9a;
+  --bg:#0d1117;--surface:#161b22;--surface-raised:#1c2230;--border:#2a3344;
+  --text:#e6edf3;--muted:#7d8fa8;
   --accent:#43A047;--accent-d:#2d7a30;
   --P:#43A047;--A:#E53935;--L:#F76900;--E:#2196F3;
   --radius:16px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
-html,body{background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+html,body{background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 
-/* ---- top bar ---- */
+/* ---- top bar (DiveManager style) ---- */
 #topwrap{
-  position:sticky;top:0;z-index:20;
-  background:var(--surface);border-bottom:1px solid var(--border);
+  position:sticky;top:0;z-index:100;
+  background:rgba(13,17,23,.94);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--border);
 }
 #top{
-  padding:calc(10px + env(safe-area-inset-top)) 14px 10px;
-  display:flex;align-items:center;gap:10px;
+  height:60px;
+  padding:0 20px;padding-top:env(safe-area-inset-top);
+  display:flex;align-items:center;gap:12px;
 }
-#top h1{font-size:18px;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ib{background:transparent;border:0;color:var(--text);font-size:20px;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;opacity:.8}
-.ib:active,.ib:hover{background:var(--surface-raised);opacity:1}
-#sync{font-size:11px;padding:3px 8px;border-radius:99px;background:rgba(255,255,255,.1);white-space:nowrap;color:var(--muted)}
-#sync.ok{background:rgba(67,160,71,.25);color:#6fcf73}
-#sync.err{background:rgba(229,57,53,.25);color:#ef5350}
+/* wordmark */
+.att-wordmark{font-size:1.45rem;font-weight:800;letter-spacing:-.02em;flex:1;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.att-wordmark .dive{color:var(--text)}
+.att-wordmark .part{color:var(--accent)}
+/* back button — only shown on sub-views */
+.ib{background:transparent;border:0;color:var(--muted);font-size:22px;width:36px;height:36px;border-radius:8px;display:grid;place-items:center;flex:none}
+.ib:hover{background:var(--surface-raised);color:var(--text)}
+/* sync badge */
+#sync{font-size:11px;padding:3px 8px;border-radius:99px;background:rgba(255,255,255,.08);white-space:nowrap;color:var(--muted);flex:none}
+#sync.ok{background:rgba(67,160,71,.2);color:#6fcf73}
+#sync.err{background:rgba(229,57,53,.2);color:#ef5350}
 .back-link{font-size:13px;font-weight:600;color:var(--muted);text-decoration:none;white-space:nowrap;padding:4px 0}
 .back-link:hover{color:var(--text)}
 
 /* ---- layout ---- */
-main{max-width:720px;margin:0 auto;padding:14px 14px calc(32px + env(safe-area-inset-bottom))}
+main{max-width:720px;margin:0 auto;padding:18px 20px calc(40px + env(safe-area-inset-bottom))}
+@media(max-width:480px){main{padding:14px 14px calc(32px + env(safe-area-inset-bottom))}#top{padding:0 14px;padding-top:env(safe-area-inset-top)}#bnav{padding:0 10px}}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px}
 .row{display:flex;align-items:center;gap:10px}
 .grow{flex:1;min-width:0}
@@ -123,11 +132,10 @@ select.in{color-scheme:dark}
 @media(min-width:600px){#modal{align-items:center}#modal .sheet{border-radius:20px}}
 .sheet h3{margin:0 0 10px;font-size:17px}
 
-/* ---- tab nav ---- */
+/* ---- tab nav (DiveManager style) ---- */
 #bnav{
-  background:var(--surface);border-bottom:1px solid var(--border);
   display:flex;overflow-x:auto;scrollbar-width:none;gap:2px;
-  padding:0 10px;
+  padding:0 20px;
 }
 #bnav::-webkit-scrollbar{display:none}
 #bnav button{
@@ -135,7 +143,6 @@ select.in{color-scheme:dark}
   padding:10px 14px 12px;
   color:var(--muted);font-size:.9rem;font-weight:600;white-space:nowrap;
   cursor:pointer;transition:color .15s,border-color .15s;
-  -webkit-tap-highlight-color:transparent;
 }
 #bnav button:hover{color:var(--text)}
 #bnav button.active{color:var(--accent);border-bottom-color:var(--accent)}
@@ -162,20 +169,25 @@ select.in{color-scheme:dark}
 /* student search */
 .search-wrap{padding:4px 0 8px}
 .search-in{border-radius:12px;font-size:15px}
+/* report student picker */
+.rep-student-opt{padding:9px 10px;border-radius:8px;cursor:pointer;font-weight:500;border-bottom:1px solid var(--border)}
+.rep-student-opt:last-child{border-bottom:0}
+.rep-student-opt:hover{background:var(--surface-raised)}
+.rep-student-opt.sel{background:rgba(67,160,71,.15);color:var(--accent)}
 
 /* ---- misc ---- */
 .empty{text-align:center;color:var(--muted);padding:40px 10px}
 .suite a{display:block;padding:12px 4px;border-bottom:1px solid var(--border);color:var(--accent);font-weight:600;text-decoration:none}
 .suite a:last-child{border-bottom:0}
-@media print{#top,#bnav,.fab,.noprint{display:none!important}body{background:#fff;color:#000}.card,.diver,.cls{border-color:#ccc}}
+@media print{#topwrap,.fab,.noprint{display:none!important}body{background:#fff;color:#000}.card,.diver,.cls{border-color:#ccc}}
 </style>
 </head>
 <body>
 
-<div id="topwrap">
+<header id="topwrap">
   <div id="top">
     <button class="ib" id="back" style="display:none" data-act="back" aria-label="Back">‹</button>
-    <h1 id="title">DiveAttendance</h1>
+    <span class="att-wordmark"><span class="dive">Dive</span><span class="part" id="title-part">Attendance</span></span>
     <span id="sync" style="display:none"></span>
   </div>
   <nav id="bnav" aria-label="Main navigation">
@@ -185,7 +197,7 @@ select.in{color-scheme:dark}
     <button data-act="nav-report">Report</button>
     <button data-act="nav-settings">Settings</button>
   </nav>
-</div>
+</header>
 <main id="app"></main>
 <div id="modal"><div class="sheet" id="sheet"></div></div>
 
@@ -256,20 +268,21 @@ function back(){const p=ui.stack.pop();if(p){Object.assign(ui,p)}else ui.view='h
 
 /* ---------- views ---------- */
 const NAV_TAB={home:'classes',attend:'attend',roll:'attend',roster:'attend',students:'students',diver:'students',reports:'report',settings:'settings'};
+const VIEW_LABEL={home:'Attendance',attend:'Attendance',roll:'',roster:'Roster',students:'Students',diver:'',reports:'Report',settings:'Settings'};
 function render(){
-  const app=document.getElementById('app'),title=document.getElementById('title'),bk=document.getElementById('back');
+  const app=document.getElementById('app'),titlePart=document.getElementById('title-part'),bk=document.getElementById('back');
   const isTop=['home','attend','reports','students','settings'].includes(ui.view);
   bk.style.display=isTop?'none':'grid';
   document.querySelectorAll('.fab').forEach(f=>f.remove());
   let h='';
-  if(ui.view==='home'){title.textContent='Classes';h=vHome()}
-  else if(ui.view==='attend'){title.textContent='Attendance';h=vAttend()}
-  else if(ui.view==='roll'){title.textContent=grp(ui.groupId)?.name||'Class';h=vRoll()}
-  else if(ui.view==='roster'){title.textContent='Roster';h=vRoster()}
-  else if(ui.view==='students'){title.textContent='Students';h=vStudents()}
-  else if(ui.view==='diver'){title.textContent=dvr(ui.diverId)?.name||'Diver';h=vDiver()}
-  else if(ui.view==='reports'){title.textContent='Report';h=vReports()}
-  else if(ui.view==='settings'){title.textContent='Settings';h=vSettings()}
+  if(ui.view==='home'){titlePart.textContent='Attendance';h=vHome()}
+  else if(ui.view==='attend'){titlePart.textContent='Attendance';h=vAttend()}
+  else if(ui.view==='roll'){titlePart.textContent=grp(ui.groupId)?.name||'Class';h=vRoll()}
+  else if(ui.view==='roster'){titlePart.textContent='Roster';h=vRoster()}
+  else if(ui.view==='students'){titlePart.textContent='Students';h=vStudents()}
+  else if(ui.view==='diver'){titlePart.textContent=dvr(ui.diverId)?.name||'Diver';h=vDiver()}
+  else if(ui.view==='reports'){titlePart.textContent='Report';h=vReports()}
+  else if(ui.view==='settings'){titlePart.textContent='Settings';h=vSettings()}
   app.innerHTML=h;
   if(ui.view==='home'&&S.groups.length)addFab('+ Class','add-group');
   updateSyncBadge();
@@ -288,6 +301,24 @@ function render(){
       document.getElementById('student-count').textContent=
         [...document.querySelectorAll('.diver[data-name]')].filter(el=>el.style.display!=='none').length+' shown';
     });
+  }
+  if(ui.view==='reports'&&ui.rep.type==='student'){
+    const q=document.getElementById('rep-student-search');
+    const list=document.getElementById('rep-student-list');
+    if(q&&list){
+      const show=()=>{list.style.display='block'};
+      const filter=()=>{
+        const v=q.value.toLowerCase().trim();
+        list.querySelectorAll('.rep-student-opt').forEach(el=>{
+          el.style.display=(!v||el.dataset.name.includes(v))?'':'none';
+        });
+      };
+      q.addEventListener('focus',()=>{show();filter()});
+      q.addEventListener('input',()=>{show();filter()});
+      document.addEventListener('click',function hide(e){
+        if(!q.contains(e.target)&&!list.contains(e.target)){list.style.display='none';document.removeEventListener('click',hide)}
+      });
+    }
   }
 }
 function addFab(label,act){const b=document.createElement('button');b.className='fab';b.dataset.act=act;b.textContent=label;document.body.appendChild(b)}
@@ -479,9 +510,12 @@ function vRepDaily(){
 function vRepStudent(){
   const {from,to,diverId}=ui.rep;
   const divs=S.divers.filter(d=>d.active!==false).sort((a,b)=>a.name.localeCompare(b.name));
-  let picker=`<div class="card noprint"><label class="f" style="margin-top:0">Student</label><select class="in" data-act="rep-diver">
-    <option value="">— select a student —</option>${divs.map(d=>`<option value="${d.id}"${d.id===diverId?' selected':''}>${esc(d.name)}</option>`).join('')}</select></div>`;
-  if(!diverId)return picker+`<div class="empty">Select a student to view their attendance history.</div>`;
+  const selName=diverId?dvr(diverId)?.name||'':'';
+  let picker=`<div class="card noprint" style="margin-bottom:10px">
+    <div class="search-wrap" style="padding:0"><input id="rep-student-search" class="in search-in" type="search" placeholder="Search students…" autocomplete="off" value="${esc(selName)}"></div>
+    <div id="rep-student-list" style="margin-top:6px;display:none">${divs.map(d=>`<div class="rep-student-opt${d.id===diverId?' sel':''}" data-act="rep-diver-pick" data-id="${d.id}" data-name="${esc(d.name.toLowerCase())}">${esc(d.name)}<span class="mute" style="margin-left:6px;font-size:12px">${d.groupIds.map(g=>grp(g)?.name).filter(Boolean).join(', ')}</span></div>`).join('')}</div>
+  </div>`;
+  if(!diverId)return picker+`<div class="empty">Search for and select a student to view their attendance history.</div>`;
   const d=dvr(diverId);if(!d)return picker;
   const st=diverStats(d.id,from,to,null);
   return picker+`<div class="card"><div class="row"><div class="ava">${esc(initials(d.name))}</div><div class="grow"><b>${esc(d.name)}</b><div class="mute">${d.groupIds.map(g=>esc(grp(g)?.name||'')).filter(Boolean).join(', ')||'No class'}</div></div></div>
@@ -623,6 +657,7 @@ const A={
  'rep-to':el=>{ui.rep.to=el.value;render()},
  'rep-group':el=>{ui.rep.groupId=el.value;render()},
  'rep-diver':el=>{ui.rep.diverId=el.value;render()},
+ 'rep-diver-pick':el=>{ui.rep.diverId=el.dataset.id;render()},
  'rep-csv':()=>exportRepCsv(),
  'rep-print':()=>window.print(),
 
