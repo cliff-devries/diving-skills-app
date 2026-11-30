@@ -159,7 +159,7 @@
       border-radius: 4px; outline: none;
       transition: background .1s;
       resize: none; font-family: inherit; line-height: 1.4;
-      overflow: hidden;
+      overflow: hidden; min-height: 2em;
     }
     .vto-item-title:focus {
       background: var(--raised);
@@ -172,7 +172,7 @@
       border-radius: 4px; outline: none;
       transition: background .1s;
       resize: none; font-family: inherit; line-height: 1.4;
-      overflow: hidden;
+      overflow: hidden; min-height: 2.6em;
     }
     .vto-item-desc:focus {
       background: var(--raised);
@@ -370,7 +370,7 @@
     .traction-goal-text {
       flex: 1; background: none; border: none; color: var(--text);
       -webkit-text-fill-color: var(--text);
-      font-size: 0.9rem; font-family: inherit; outline: none;
+      font-size: 0.9rem; font-family: inherit; outline: none; min-height: 2.4em;
       padding: 2px 6px; border-radius: 4px; resize: none; overflow: hidden;
       line-height: 1.4; transition: background .1s;
     }
@@ -403,7 +403,7 @@
       -webkit-text-fill-color: var(--text);
       font-size: 0.9rem; font-family: inherit; outline: none;
       padding: 2px 6px; border-radius: 4px; resize: none; overflow: hidden;
-      line-height: 1.4; transition: background .1s;
+      line-height: 1.4; transition: background .1s; min-height: 2.4em;
     }
     .rock-text:focus { background: var(--raised); }
     .rock-text::placeholder { color: color-mix(in srgb, var(--muted) 50%, transparent); }
@@ -432,7 +432,7 @@
       -webkit-text-fill-color: var(--text);
       font-size: 0.9rem; font-family: inherit; outline: none;
       padding: 2px 6px; border-radius: 4px; resize: none; overflow: hidden;
-      line-height: 1.4; transition: background .1s;
+      line-height: 1.4; transition: background .1s; min-height: 2.4em;
     }
     .issue-text:focus { background: var(--raised); }
     .issue-text::placeholder { color: color-mix(in srgb, var(--muted) 50%, transparent); }
@@ -1509,8 +1509,12 @@ async function saveNow() {
 
 /* ── Auto-resize textareas ──────────────────────────────── */
 function autoResize(el) {
+  const rows = parseInt(el.getAttribute('rows') || '1', 10);
+  const lineH = parseFloat(getComputedStyle(el).lineHeight) || 20;
+  const pad   = parseFloat(getComputedStyle(el).paddingTop) + parseFloat(getComputedStyle(el).paddingBottom);
+  const minH  = rows * lineH + pad;
   el.style.height = 'auto';
-  el.style.height = el.scrollHeight + 'px';
+  el.style.height = Math.max(el.scrollHeight, minH) + 'px';
 }
 function bindResize(el) {
   autoResize(el);
