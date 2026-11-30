@@ -245,7 +245,7 @@ exports.handler = async (event) => {
 
       if (email) {
         const [activity] = await client.get(`/su_activities?id=eq.${encodeURIComponent(item.activity_id)}&select=title`);
-        const cancelUrl = `${siteUrl}/signup.html?cancel=${encodeURIComponent(signup.edit_token)}`;
+        const cancelUrl = `${siteUrl}/diveregister.html?cancel=${encodeURIComponent(signup.edit_token)}`;
         await sendConfirmation({
           name,
           email,

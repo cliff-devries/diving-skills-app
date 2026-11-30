@@ -59,10 +59,16 @@
   to     = "/info.html"
   status = 200
 
-# Public sign-up form (feeds DiveCRM via netlify/functions/crm-signup.js).
+# New diver CRM registration form (public, feeds DiveCRM via netlify/functions/crm-signup.js).
 [[redirects]]
   from   = "/signup"
   to     = "/signup.html"
+  status = 200
+
+# Volunteer / event / practice sign-up app (DiveSignUp — su-api backend).
+[[redirects]]
+  from   = "/diveregister"
+  to     = "/diveregister.html"
   status = 200
 
 # Dive Overlay — video comparison tool (self-contained, no auth required).
