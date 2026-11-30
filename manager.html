@@ -153,6 +153,7 @@
 
     .vto-item-title {
       font-size: 0.95rem; font-weight: 700; color: var(--text);
+      -webkit-text-fill-color: var(--text);
       width: 100%; background: none; border: none;
       padding: 2px 6px; margin: -2px -6px;
       border-radius: 4px; outline: none;
@@ -165,7 +166,7 @@
       box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent);
     }
     .vto-item-desc {
-      font-size: 0.85rem; color: var(--muted);
+      font-size: 0.85rem; color: var(--muted); -webkit-text-fill-color: var(--muted);
       width: 100%; background: none; border: none;
       padding: 2px 6px; margin: 3px -6px 0;
       border-radius: 4px; outline: none;
@@ -176,7 +177,7 @@
     .vto-item-desc:focus {
       background: var(--raised);
       box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent);
-      color: var(--text);
+      color: var(--text); -webkit-text-fill-color: var(--text);
     }
     .vto-item-desc::placeholder { color: color-mix(in srgb, var(--muted) 50%, transparent); }
     .vto-item-title::placeholder { color: color-mix(in srgb, var(--muted) 60%, transparent); }
@@ -302,6 +303,7 @@
     }
     .mkt-item-input {
       flex: 1; background: none; border: none; color: var(--text);
+      -webkit-text-fill-color: var(--text);
       font-size: 0.88rem; font-family: inherit; outline: none;
       padding: 2px 6px; border-radius: 4px;
       transition: background .1s;
@@ -367,6 +369,7 @@
     .traction-goal-num { font-size: 0.72rem; color: var(--muted); min-width: 16px; padding-top: 2px; }
     .traction-goal-text {
       flex: 1; background: none; border: none; color: var(--text);
+      -webkit-text-fill-color: var(--text);
       font-size: 0.9rem; font-family: inherit; outline: none;
       padding: 2px 6px; border-radius: 4px; resize: none; overflow: hidden;
       line-height: 1.4; transition: background .1s;
@@ -397,6 +400,7 @@
     .rock-content { flex: 1; min-width: 0; }
     .rock-text {
       width: 100%; background: none; border: none; color: var(--text);
+      -webkit-text-fill-color: var(--text);
       font-size: 0.9rem; font-family: inherit; outline: none;
       padding: 2px 6px; border-radius: 4px; resize: none; overflow: hidden;
       line-height: 1.4; transition: background .1s;
@@ -404,11 +408,11 @@
     .rock-text:focus { background: var(--raised); }
     .rock-text::placeholder { color: color-mix(in srgb, var(--muted) 50%, transparent); }
     .rock-owner {
-      font-size: 0.75rem; color: var(--muted); padding: 0 6px;
+      font-size: 0.75rem; color: var(--muted); -webkit-text-fill-color: var(--muted); padding: 0 6px;
       background: none; border: none; font-family: inherit; outline: none;
       border-radius: 4px; transition: background .1s;
     }
-    .rock-owner:focus { background: var(--raised); color: var(--text); }
+    .rock-owner:focus { background: var(--raised); color: var(--text); -webkit-text-fill-color: var(--text); }
     .rock-remove {
       background: none; border: none; color: var(--muted); cursor: pointer;
       font-size: 0.85rem; padding: 2px 4px; border-radius: 3px;
@@ -425,6 +429,7 @@
     .issue-dot { width: 8px; height: 8px; border-radius: 50%; background: #e53935; flex-shrink: 0; margin-top: 6px; }
     .issue-text {
       flex: 1; background: none; border: none; color: var(--text);
+      -webkit-text-fill-color: var(--text);
       font-size: 0.9rem; font-family: inherit; outline: none;
       padding: 2px 6px; border-radius: 4px; resize: none; overflow: hidden;
       line-height: 1.4; transition: background .1s;
