@@ -69,7 +69,7 @@ This has caused repeated bugs throughout development.
 | File | Version |
 |------|---------|
 | js/app.js | v=14 |
-| js/supabase.js | v=44 |
+| js/supabase.js | v=46 |
 | js/auth.js | v=6 |
 | js/skills.js | v=5 |
 | js/reports.js | v=12 |
