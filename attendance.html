@@ -940,10 +940,11 @@ async function syncApi(path,opts={},retried){
   if(token&&token!==y.token){y.token=token;save()}
   const r=await fetch(y.url+path,{...opts,headers:{apikey:y.key,Authorization:'Bearer '+token,'Content-Type':'application/json',...(opts.headers||{})}});
   if(!r.ok){
-    let m=String(r.status);try{m=(await r.json()).message||m}catch(e){}
+    let m=String(r.status),code='';try{const j=await r.json();m=j.message||m;code=j.code||''}catch(e){}
     const authErr=r.status===401||/jwt/i.test(m);
     if(authErr&&!retried)return syncApi(path,opts,true);
-    throw new Error(authErr?'sign-in expired — sign out and back in':m);
+    console.warn('[DiveAttendance] sync',r.status,code,m,path.split('?')[0]);
+    throw new Error(authErr?`sign-in problem (${r.status}${code?' '+code:''}: ${m}) — sign out and back in`:m);
   }
   const text=await r.text();
   return text?JSON.parse(text):null;
