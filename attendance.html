@@ -815,7 +815,7 @@ const A={
    if(!url||!key)return toast('URL and key required');
    Object.assign(S.sync,{url,key,auto});save();closeModal();
    /* Use the existing Supabase session token from auth.js if available */
-   if(authToken&&!S.sync.token){S.sync.token=authToken;save()}
+   if(authToken){S.sync.token=authToken;save()}
    toast('Credentials saved');render();syncNow(true)},
  's-save-auto':()=>{S.sync.auto=document.getElementById('s_auto')?.checked??true;save();toast('Saved')},
  's-sync':()=>syncNow(true),
@@ -924,14 +924,23 @@ document.addEventListener('change',async e=>{
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
-async function refreshToken(){
-  try{const r=await fetch(`${S.sync.url}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:S.sync.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.sync.refresh})});
-    const j=await r.json();if(!r.ok)return false;S.sync.token=j.access_token;S.sync.refresh=j.refresh_token;save();return true}catch(e){return false}
+async function currentToken(force){
+  try{
+    const c=window.supabaseClient;
+    if(c){
+      if(force){const {data}=await c.auth.refreshSession();if(data?.session)return data.session.access_token}
+      const {data:{session}}=await c.auth.getSession();
+      if(session)return session.access_token;
+    }
+  }catch(e){}
+  return S.sync.token;
 }
 async function syncApi(path,opts={},retried){
-  const y=S.sync,r=await fetch(y.url+path,{...opts,headers:{apikey:y.key,Authorization:'Bearer '+y.token,'Content-Type':'application/json',...(opts.headers||{})}});
-  if(r.status===401&&!retried&&y.refresh&&await refreshToken())return syncApi(path,opts,true);
-  if(!r.ok){let m=r.status;try{m=(await r.json()).message||m}catch(e){}throw new Error(m)}
+  const y=S.sync,token=await currentToken(retried);
+  if(token&&token!==y.token){y.token=token;save()}
+  const r=await fetch(y.url+path,{...opts,headers:{apikey:y.key,Authorization:'Bearer '+token,'Content-Type':'application/json',...(opts.headers||{})}});
+  if(r.status===401&&!retried)return syncApi(path,opts,true);
+  if(!r.ok){let m=r.status;try{m=(await r.json()).message||m}catch(e){}if(r.status===401)m='sign-in expired — sign out and back in';throw new Error(m)}
   return r.status===204?null:r.json();
 }
 const toRemote={
@@ -1012,7 +1021,7 @@ window.addEventListener('online',()=>scheduleSync());
       authToken=session.access_token;
       if(!S.sync.url&&typeof CONFIG!=='undefined')S.sync.url=CONFIG.SUPABASE_URL;
       if(!S.sync.key&&typeof CONFIG!=='undefined')S.sync.key=CONFIG.SUPABASE_ANON_KEY;
-      if(!S.sync.token)S.sync.token=authToken;
+      S.sync.token=authToken;
       save();
     }
   }catch(e){}
