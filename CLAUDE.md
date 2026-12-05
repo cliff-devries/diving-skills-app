@@ -1,5 +1,33 @@
 # DiveDrills — Claude Code Standing Instructions
 
+## BRANCHES & RELEASES — READ FIRST
+
+Netlify charges 15 credits for every production deploy, and every push to `main` is a
+production deploy. So:
+
+- **All work happens on `dev`.** Commit and push to `dev` only (`git checkout dev` right
+  after cloning if you're not already on it). Pushes to `dev` cost nothing.
+- **Never push to `main`** unless Cliff says **"ship it"** (or otherwise explicitly asks to
+  publish/go live) in the current chat. Finishing a task is not a reason to push to `main`.
+- When work is done, push it to `dev` and tell Cliff it's queued for the next release.
+
+### "Ship it" procedure
+
+```bash
+git fetch origin
+git checkout dev && git pull --ff-only origin dev
+node scripts/check-cache-versions.js
+git checkout main && git pull --ff-only origin main
+git merge --ff-only dev          # if refused, main has commits dev lacks: git merge --no-ff dev
+git push origin main
+git checkout dev
+```
+
+Then tell Cliff what went live (`git log --oneline origin/main@{1}..origin/main`).
+
+If `main` ever gets a commit that isn't on `dev` (an emergency fix), merge `main` back into
+`dev` right away so the branches don't drift.
+
 ## CACHE BUSTING — MUST DO ON EVERY PUSH
 
 This project uses manual cache-busting version strings on all JavaScript and CSS files.
