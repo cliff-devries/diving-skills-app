@@ -1076,7 +1076,7 @@ document.addEventListener('change',async e=>{
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
-console.info('[DiveAttendance] build 2026-12-06d');
+console.info('[DiveAttendance] build 2026-12-06e');
 async function currentToken(force){
   try{
     const c=window.supabaseClient;
@@ -1103,10 +1103,10 @@ async function syncApi(path,opts={},retried){
   return text?JSON.parse(text):null;
 }
 const toRemote={
-  att_groups:g=>({id:g.id,name:g.name,color:g.color,schedule:g.when||'',archived:!!g.archived,updated_at:g.updatedAt}),
-  att_divers:d=>({id:d.id,name:d.name,group_ids:d.groupIds,active:d.active!==false,ext_id:d.extId||null,updated_at:d.updatedAt}),
-  att_records:r=>({id:r.id,date:r.date,group_id:r.groupId,diver_id:r.diverId,status:r.status||'',flags:r.flags||[],practice:r.practice||'',note:r.note||'',updated_at:r.updatedAt}),
-  att_sessions:(s,k)=>{const [date,gid]=k.split('|');return{id:k,date,group_id:gid,note:s.note||'',updated_at:s.updatedAt}}
+  att_groups:g=>({id:g.id,name:g.name,color:g.color,schedule:g.when||'',archived:!!g.archived,start_time:g.startTime||'',duration:g.duration||null,days:g.days||[],info:g.info||'',client_updated_at:g.updatedAt}),
+  att_divers:d=>({id:d.id,name:d.name,group_ids:d.groupIds,active:d.active!==false,ext_id:d.extId||null,client_updated_at:d.updatedAt}),
+  att_records:r=>({id:r.id,date:r.date,group_id:r.groupId,diver_id:r.diverId,status:r.status||'',flags:r.flags||[],practice:r.practice||'',note:r.note||'',client_updated_at:r.updatedAt}),
+  att_sessions:(s,k)=>{const [date,gid]=k.split('|');return{id:k,date,group_id:gid,note:s.note||'',client_updated_at:s.updatedAt}}
 };
 let syncing=false,syncState='',syncT;
 function dedupeDivers(){
@@ -1147,20 +1147,29 @@ async function syncNow(manual){
     const changed=(arr,fn)=>arr.filter(x=>(x.updatedAt||'')>cutoff).map(fn);
     const push=async(t,rows)=>{for(let i=0;i<rows.length;i+=500)await syncApi(`/rest/v1/${t}?on_conflict=id`,{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(rows.slice(i,i+500))})};
     await push('att_groups',changed(S.groups,toRemote.att_groups));
+    if(!S.sync.groupDetails){
+      const has=g=>g.startTime||g.duration||g.info||(g.days&&g.days.length);
+      const up=S.groups.filter(has);
+      if(up.length){const t=nowISO();await push('att_groups',up.map(g=>({...toRemote.att_groups(g),client_updated_at:t})))}
+      S.sync.groupDetails=true;
+    }
     await push('att_divers',changed(S.divers,toRemote.att_divers));
     await push('att_records',changed(Object.values(S.records),toRemote.att_records));
     await push('att_sessions',Object.entries(S.sessions).filter(([,s])=>(s.updatedAt||'')>cutoff).map(([k,s])=>toRemote.att_sessions(s,k)));
     S.sync.lastPush=startedAt;
-    const since=S.sync.lastPull;let newest=since;
+    const since=new Date(Date.parse(S.sync.lastPull)-120000).toISOString();let newest=S.sync.lastPull,pulledN=0;
     const pull=async t=>{let off=0,all=[];for(;;){const rows=await syncApi(`/rest/v1/${t}?updated_at=gt.${encodeURIComponent(since)}&order=updated_at.asc&limit=1000&offset=${off}`);all=all.concat(rows);if(rows.length<1000)break;off+=1000}return all};
-    const iso=x=>new Date(x).toISOString();
-    for(const g of await pull('att_groups')){const u=iso(g.updated_at);newest=u>newest?u:newest;const l=grp(g.id);if(!l||u>(l.updatedAt||'')){const n={id:g.id,name:g.name,color:g.color,when:g.schedule,archived:g.archived,updatedAt:u};l?Object.assign(l,n):S.groups.push(n)}}
-    for(const d of await pull('att_divers')){const u=iso(d.updated_at);newest=u>newest?u:newest;const l=dvr(d.id);if(!l||u>(l.updatedAt||'')){const n={id:d.id,name:d.name,groupIds:d.group_ids||[],active:d.active,extId:d.ext_id||'',updatedAt:u};l?Object.assign(l,n):S.divers.push(n)}}
-    for(const r of await pull('att_records')){const u=iso(r.updated_at);newest=u>newest?u:newest;const l=S.records[r.id];if(!l||u>(l.updatedAt||''))S.records[r.id]=norm({id:r.id,date:r.date,groupId:r.group_id,diverId:r.diver_id,flags:r.flags||[],status:r.status,practice:r.practice||'',note:r.note,updatedAt:u})}
-    for(const s of await pull('att_sessions')){const u=iso(s.updated_at);newest=u>newest?u:newest;const l=S.sessions[s.id];if(!l||u>(l.updatedAt||''))S.sessions[s.id]={note:s.note,updatedAt:u}}
+    const iso=x=>new Date(x).toISOString(),edited=r=>iso(r.client_updated_at||r.updated_at);
+    for(const g of await pull('att_groups')){const sv=iso(g.updated_at),u=edited(g);newest=sv>newest?sv:newest;const l=grp(g.id);if(!l||u>(l.updatedAt||'')){pulledN++;const n={id:g.id,name:g.name,color:g.color,when:g.schedule,archived:g.archived,updatedAt:u};if(g.start_time!=null)n.startTime=g.start_time;if(g.duration!=null)n.duration=g.duration;if(g.days!=null)n.days=g.days;if(g.info!=null)n.info=g.info;l?Object.assign(l,n):S.groups.push(n)}}
+    for(const d of await pull('att_divers')){const sv=iso(d.updated_at),u=edited(d);newest=sv>newest?sv:newest;const l=dvr(d.id);if(!l||u>(l.updatedAt||'')){pulledN++;const n={id:d.id,name:d.name,groupIds:d.group_ids||[],active:d.active,extId:d.ext_id||'',updatedAt:u};l?Object.assign(l,n):S.divers.push(n)}}
+    for(const r of await pull('att_records')){const sv=iso(r.updated_at),u=edited(r);newest=sv>newest?sv:newest;const l=S.records[r.id];if(!l||u>(l.updatedAt||'')){pulledN++;S.records[r.id]=norm({id:r.id,date:r.date,groupId:r.group_id,diverId:r.diver_id,flags:r.flags||[],status:r.status,practice:r.practice||'',note:r.note,updatedAt:u})}}
+    for(const s of await pull('att_sessions')){const sv=iso(s.updated_at),u=edited(s);newest=sv>newest?sv:newest;const l=S.sessions[s.id];if(!l||u>(l.updatedAt||'')){pulledN++;S.sessions[s.id]={note:s.note,updatedAt:u}}}
     S.sync.lastPull=newest;
     const dd=dedupeDivers();
-    localStorage.setItem(KEY,JSON.stringify(S));setSync('ok');if(manual)toast('Synced');render();if(dd)scheduleSync();
+    localStorage.setItem(KEY,JSON.stringify(S));setSync('ok');if(manual)toast('Synced');
+    const typing=document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
+    if(manual||((pulledN||dd)&&!typing))render();
+    if(dd)scheduleSync();
   }catch(e){setSync('err');toast('Sync failed: '+e.message)}
   finally{syncing=false}
 }
@@ -1242,6 +1251,10 @@ window.addEventListener('online',()=>scheduleSync());
   }catch(e){}
   render();
   if(configured())syncNow(false);
+  const refresh=()=>{if(!document.hidden&&configured()&&!syncing)syncNow(false)};
+  setInterval(refresh,90000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+  window.addEventListener('focus',refresh);
 })();
 </script>
 </body>
