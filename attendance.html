@@ -256,6 +256,11 @@ select.in{color-scheme:dark}
 .adder-row .tag{font-size:12px;color:var(--muted)}
 .adder-row .go{color:var(--accent);font-weight:600;font-size:14px}
 .adder-hint{padding:10px 12px;font-size:13px;color:var(--muted)}
+.adder-link{display:block;padding:10px 12px;font-size:13px;color:var(--muted);border-top:1px solid var(--border);text-decoration:none}
+.adder-link b{color:var(--accent);font-weight:600}
+.dm-note{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:0 0 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);font-size:13px;color:var(--muted);text-decoration:none}
+.dm-note b{color:var(--accent);font-weight:600}
+.dm-note .grow{flex:1}
 .gf-enrolled{display:flex;align-items:center;gap:8px;padding:9px 12px;border-top:1px solid var(--border)}
 .gf-enrolled:first-child{border-top:0}
 .gf-enrolled .grow{flex:1}
@@ -702,7 +707,7 @@ function vDiver(){
 
 function vStudents(){
   const all=S.divers.filter(d=>d.active!==false).sort(byLast);
-  if(!all.length)return `<div class="empty"><div style="font-size:48px">👥</div><h2 style="margin:12px 0 8px">No students yet</h2><p>Open a class and use “Add a diver” to add students one at a time.</p></div>`;
+  if(!all.length)return `<div class="empty"><div style="font-size:48px">👥</div><h2 style="margin:12px 0 8px">No students yet</h2><p>Open a class and use “Add a diver” to add students one at a time.</p><p style="margin-top:14px"><a class="dm-note" href="manager.html#roster" target="_blank" rel="noopener"><span class="grow">New diver not in DiveDrills yet? <b>Add them in DiveManager → Roster ↗</b></span></a></p></div>`;
   const rows=all.map(d=>{
     const gs=d.groupIds.map(g=>grp(g)?.name).filter(Boolean);
     const st=diverStats(d.id,addDays(today(),-30),today(),null);
@@ -715,7 +720,7 @@ function vStudents(){
       <div style="text-align:right;font-size:13px;color:var(--muted)">${st.rate===null?'–':st.rate+'%'}<div style="font-size:11px">30-day</div></div>
     </div></div>`;
   }).join('');
-  return `<div class="search-wrap"><input id="student-search" class="in search-in" type="search" placeholder="Search students…" autocomplete="off"></div>
+  return `<a class="dm-note" href="manager.html#roster" target="_blank" rel="noopener"><span class="grow">Diver missing? <b>Add them in DiveManager → Roster ↗</b></span></a><div class="search-wrap"><input id="student-search" class="in search-in" type="search" placeholder="Search students…" autocomplete="off"></div>
     <div class="h2"><span id="student-count">${all.length} active student${all.length===1?'':'s'}</span></div>${rows}`;
 }
 
@@ -1062,7 +1067,7 @@ document.addEventListener('change',async e=>{
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
-console.info('[DiveAttendance] build 2026-12-06g');
+console.info('[DiveAttendance] build 2026-12-06h');
 async function currentToken(force){
   try{
     const c=window.supabaseClient;
@@ -1180,6 +1185,8 @@ function mountAdder(root,{isIn,onAdd}){
   const q=root.querySelector('.in'),res=root.querySelector('.adder-res');
   let dd=ddRoster||[];
   loadDDRoster().then(r=>{dd=r;if(q.value.trim())draw()}).catch(()=>{});
+  const onBack=()=>{if(!root.isConnected){window.removeEventListener('focus',onBack);return}ddRosterAt=0;loadDDRoster().then(r=>{dd=r;if(q.value.trim())draw()}).catch(()=>{})};
+  window.addEventListener('focus',onBack);
   const draw=()=>{
     const v=q.value.trim(),lv=v.toLowerCase();
     if(!v){res.innerHTML='';root.classList.remove('open');return}
@@ -1192,6 +1199,7 @@ function mountAdder(root,{isIn,onAdd}){
       ?`<div class="adder-hint">${esc(o.name)} — already in this class</div>`
       :`<button type="button" class="adder-row" data-k="${esc(o.k)}"><span class="grow">${esc(o.name)}</span>${o.tag?`<span class="tag">${o.tag}</span>`:''}<span class="go">Add</span></button>`).join('');
     if(!exact)h+=`<button type="button" class="adder-row" data-k="n:"><span class="grow">Create new diver “${esc(v)}”</span><span class="go">Add</span></button>`;
+    h+=`<a class="adder-link" href="manager.html#roster" target="_blank" rel="noopener">Diver not listed? <b>Add them in DiveManager → Roster ↗</b></a>`;
     res.innerHTML=h;root.classList.add('open');
   };
   q.addEventListener('input',draw);
