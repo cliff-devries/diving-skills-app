@@ -531,10 +531,16 @@ function vHome(){
 function weekDays(anchor){
   const d=new Date(anchor+'T00:00:00');
   const sun=new Date(d);sun.setDate(d.getDate()-d.getDay());
-  return Array.from({length:7},(_,i)=>{const x=new Date(sun);x.setDate(sun.getDate()+i);return x.toISOString().slice(0,10)});
+  return Array.from({length:7},(_,i)=>{const x=new Date(sun);x.setDate(sun.getDate()+i);return ymd(x)});
 }
 function dayOfWeek(dateStr){return new Date(dateStr+'T00:00:00').getDay()}
 const DOW_ABBR=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function groupMeetsOn(g,dateStr){
+  const dow=dayOfWeek(dateStr);
+  if(Array.isArray(g.days)&&g.days.length){if(g.days.includes(dow))return true}
+  else if(scheduleMatchesDay(g.when,dow))return true;
+  return Object.values(S.records).some(r=>r.groupId===g.id&&r.date===dateStr&&hasMark(r));
+}
 function scheduleMatchesDay(when,dow){
   if(!when)return true;
   const w=when.toLowerCase();
@@ -563,7 +569,7 @@ function calMonth(gs,sel,todayStr){
     wk.forEach(ds=>{
       if(!ds){h+=`<div class="cal-cell cal-empty"></div>`;return}
       const dow=dayOfWeek(ds);
-      const hasClass=gs.some(g=>scheduleMatchesDay(g.when,dow));
+      const hasClass=gs.some(g=>groupMeetsOn(g,ds));
       const isSel=ds===sel,isToday=ds===todayStr;
       const marked=gs.reduce((acc,g)=>{const c=counts(ds,g.id);return acc+groupDivers(g.id).length-c.none},0);
       const total=gs.reduce((acc,g)=>acc+groupDivers(g.id).length,0);
@@ -610,11 +616,9 @@ function vAttend(){
     });
     h+=`</div>`;
   }
-  const dow=dayOfWeek(sel);
-  const dayGs=gs.filter(g=>scheduleMatchesDay(g.when,dow));
-  const showGs=dayGs.length?dayGs:gs;
+  const showGs=gs.filter(g=>groupMeetsOn(g,sel));
   h+=`<div class="h2">${esc(fmtDate(sel))}</div>`;
-  if(!showGs.length){h+=`<div class="empty">No classes scheduled.</div>`;return h}
+  if(!showGs.length){h+=`<div class="empty">No classes on ${new Date(sel+'T12:00:00').toLocaleDateString(undefined,{weekday:'long'})}.<br><span class="mute" style="font-size:13px">Repeat days are set in Classes → tap a class.</span></div>`;return h}
   h+=showGs.map(g=>{
     const c=counts(sel,g.id),n=Object.values(c).reduce((a,b)=>a+b,0),marked=n-c.none;
     const pct=n?Math.round(marked/n*100):0;
@@ -1066,7 +1070,7 @@ document.addEventListener('change',async e=>{
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
-console.info('[DiveAttendance] build 2026-12-05j');
+console.info('[DiveAttendance] build 2026-12-05k');
 async function currentToken(force){
   try{
     const c=window.supabaseClient;
