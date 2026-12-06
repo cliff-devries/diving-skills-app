@@ -374,6 +374,8 @@ let authToken='';
 
 /* ---------- helpers ---------- */
 const activeGroups=()=>S.groups.filter(g=>!g.archived);
+const lastFirst=n=>{const p=(n||'').trim().split(/\s+/);return p.length>1?p[p.length-1]+' '+p.slice(0,-1).join(' '):p[0]||''};
+const byLast=(a,b)=>lastFirst(a.name).localeCompare(lastFirst(b.name),undefined,{sensitivity:'base'});
 const groupDivers=gid=>S.divers.filter(d=>d.active!==false&&d.groupIds.includes(gid)).sort((a,b)=>a.name.localeCompare(b.name));
 const grp=id=>S.groups.find(g=>g.id===id);
 const dvr=id=>S.divers.find(d=>d.id===id);
@@ -698,7 +700,7 @@ function vDiver(){
 }
 
 function vStudents(){
-  const all=S.divers.filter(d=>d.active!==false).sort((a,b)=>a.name.localeCompare(b.name));
+  const all=S.divers.filter(d=>d.active!==false).sort(byLast);
   if(!all.length)return `<div class="empty"><div style="font-size:48px">👥</div><h2 style="margin:12px 0 8px">No students yet</h2><p>Open a class and use “Add a diver” to add students one at a time.</p></div>`;
   const rows=all.map(d=>{
     const gs=d.groupIds.map(g=>grp(g)?.name).filter(Boolean);
@@ -1070,7 +1072,7 @@ document.addEventListener('change',async e=>{
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
-console.info('[DiveAttendance] build 2026-12-06a');
+console.info('[DiveAttendance] build 2026-12-06b');
 async function currentToken(force){
   try{
     const c=window.supabaseClient;
