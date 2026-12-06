@@ -204,6 +204,21 @@ select.in{color-scheme:dark}
 .gf-stu-bar .gf-count{flex:1;font-size:13px;color:var(--muted)}
 .gf-stu-bar .btn{padding:6px 10px;font-size:13px}
 #gf-students{border:1px solid var(--border);border-radius:10px}
+.adder{position:relative;margin:6px 0 10px}
+.adder-res{border:1px solid var(--border);border-top:0;border-radius:0 0 10px 10px;overflow:hidden;background:var(--surface)}
+.adder-res:empty{display:none}
+.adder.open .in{border-bottom-left-radius:0;border-bottom-right-radius:0}
+.adder-row{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:transparent;border:0;border-top:1px solid var(--border);color:var(--text);-webkit-text-fill-color:var(--text);padding:11px 12px;font-size:15px;cursor:pointer}
+.adder-row:first-child{border-top:0}
+.adder-row:hover,.adder-row:focus{background:var(--surface-raised);outline:0}
+.adder-row .grow{flex:1}
+.adder-row .tag{font-size:12px;color:var(--muted)}
+.adder-row .go{color:var(--accent);font-weight:600;font-size:14px}
+.adder-hint{padding:10px 12px;font-size:13px;color:var(--muted)}
+.gf-enrolled{display:flex;align-items:center;gap:8px;padding:9px 12px;border-top:1px solid var(--border)}
+.gf-enrolled:first-child{border-top:0}
+.gf-enrolled .grow{flex:1}
+.gf-rm{border:1px solid var(--border);background:transparent;color:var(--danger,#e05252);border-radius:8px;padding:5px 10px;font-size:13px;cursor:pointer}
 .day-dow{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
 .day-num{font-size:20px;font-weight:700;line-height:1}
 /* attendance class row */
@@ -345,6 +360,13 @@ function render(){
     const t=b.dataset.act?.replace('nav-','');
     b.classList.toggle('active',t===tab);
   });
+  if(ui.view==='roster'){
+    const g=grp(ui.groupId),root=document.getElementById('roster-adder');
+    if(g&&root)mountAdder(root,{
+      isIn:d=>d.groupIds.includes(g.id),
+      onAdd:d=>{d.groupIds.push(g.id);d.active=true;d.updatedAt=nowISO();save();toast(`Added ${d.name}`);render();document.querySelector('#roster-adder .in')?.focus()}
+    });
+  }
   if(ui.view==='students'){
     const q=document.getElementById('student-search');
     if(q)q.addEventListener('input',()=>{
@@ -544,10 +566,7 @@ function vRoster(){
   const ds=groupDivers(g.id);
   return `<div class="card"><div class="row"><div class="dot" style="background:${g.color};height:30px;border-radius:6px"></div><div class="grow"><b>${esc(g.name)}</b></div>
     <button class="btn sm" data-act="edit-group">Edit class</button></div></div>
-    <div class="row" style="margin-bottom:10px;gap:8px;flex-wrap:wrap">
-      <button class="btn pri sm" data-act="add-divers">＋ Add divers</button>
-      <button class="btn sm" data-act="pick-existing">Add existing diver</button>
-      <button class="btn sm" data-act="import-roster">⇣ Import from DiveDrills</button></div>
+    <div class="adder" id="roster-adder"><input class="in search-in" placeholder="＋ Add a diver — type a name…" autocomplete="off"><div class="adder-res"></div></div>
     ${ds.length?ds.map(d=>`<div class="diver"><div class="row"><div class="ava">${esc(initials(d.name))}</div>
       <div class="grow nm" data-act="open-diver" data-id="${d.id}" style="cursor:pointer">${esc(d.name)}</div>
       <button class="btn sm" data-act="rename-diver" data-id="${d.id}">Edit</button>
@@ -575,7 +594,7 @@ function vDiver(){
 
 function vStudents(){
   const all=S.divers.filter(d=>d.active!==false).sort((a,b)=>a.name.localeCompare(b.name));
-  if(!all.length)return `<div class="empty"><div style="font-size:48px">👥</div><h2 style="margin:12px 0 8px">No students yet</h2><p>Add divers from a class roster, or import from DiveDrills in Settings.</p></div>`;
+  if(!all.length)return `<div class="empty"><div style="font-size:48px">👥</div><h2 style="margin:12px 0 8px">No students yet</h2><p>Open a class and use “Add a diver” to add students one at a time.</p></div>`;
   const rows=all.map(d=>{
     const gs=d.groupIds.map(g=>grp(g)?.name).filter(Boolean);
     const st=diverStats(d.id,addDays(today(),-30),today(),null);
@@ -700,7 +719,7 @@ function vSettings(){
        <button class="btn sm" style="margin-top:8px" data-act="s-save-auto">Save preference</button>`}
     </div>
   <div class="h2">Roster import</div><div class="card">
-    <p class="mute" style="margin-top:0">Which table holds your divers? Used by "Import from DiveDrills" on the Roster screen.</p>
+    <p class="mute" style="margin-top:0">Which table holds your divers? Used by the “Add a diver” search to find DiveDrills divers.</p>
     <label class="f">Table</label><input class="in" id="r_table" value="${esc(y.rosterTable)}">
     <div class="row" style="gap:8px"><div class="grow"><label class="f">Full-name column</label><input class="in" id="r_name" value="${esc(y.nameCol)}"></div></div>
     <div class="row" style="gap:8px"><div class="grow"><label class="f">First-name column</label><input class="in" id="r_first" value="${esc(y.firstCol)}"></div><div class="grow"><label class="f">Last-name column</label><input class="in" id="r_last" value="${esc(y.lastCol)}"></div></div>
@@ -758,7 +777,7 @@ const A={
    const days=[...document.querySelectorAll('.gf-day.on')].map(b=>+b.dataset.day).sort((a,b)=>a-b);
    const when=days.length?DAY_NAMES.filter((_,i)=>days.includes(i)).join('/')+(startTime?' '+fmtTime12(startTime):''):'';
    const color=document.querySelector('input[name=gc]:checked')?.value||COLORS[0];
-   const checkedIds=[...document.querySelectorAll('input[name=gs]:checked')].map(b=>b.value);
+   const checkedIds=[...document.querySelectorAll('#gf-students input[name=gs]')].map(b=>b.value);
    const id=el.dataset.id;
    if(id){
      Object.assign(grp(id),{name,when,info,startTime,duration,days,color,updatedAt:nowISO()});
@@ -775,21 +794,6 @@ const A={
    save();closeModal();if(!id){ui.date=today();go('roster')}else render()},
  'group-archive':el=>{if(!confirm('Archive this class? History is kept.'))return;const g=grp(el.dataset.id);g.archived=true;g.updatedAt=nowISO();save();closeModal();ui.stack=[];ui.view='home';render()},
 
- 'add-divers':()=>modal(`<h3>Add divers</h3><div class="mute">One name per line. Paste a list from a spreadsheet if you like.</div><textarea class="in" id="names" style="min-height:140px;margin-top:10px" placeholder="Jordan Smith\nAlex Rivera"></textarea>
-    <div class="row" style="margin-top:12px;gap:8px"><button class="btn pri grow" data-act="divers-save">Add</button><button class="btn" data-act="close">Cancel</button></div>`,s=>s.querySelector('#names').focus()),
- 'divers-save':()=>{
-   const names=document.getElementById('names').value.split('\n').map(s=>s.trim()).filter(Boolean);let n=0;
-   for(const nm of names){
-     const ex=S.divers.find(d=>d.name.toLowerCase()===nm.toLowerCase());
-     if(ex){if(!ex.groupIds.includes(ui.groupId)){ex.groupIds.push(ui.groupId)}ex.active=true;ex.updatedAt=nowISO()}
-     else S.divers.push({id:uid(),name:nm,groupIds:[ui.groupId],active:true,extId:'',updatedAt:nowISO()});n++}
-   save();closeModal();toast(`${n} added`);render()},
- 'pick-existing':()=>{
-   const avail=S.divers.filter(d=>d.active!==false&&!d.groupIds.includes(ui.groupId)).sort((a,b)=>a.name.localeCompare(b.name));
-   if(!avail.length)return toast('Everyone is already in this class');
-   modal(`<h3>Add existing divers</h3>${avail.map(d=>`<label class="chk"><input type="checkbox" value="${d.id}"> ${esc(d.name)}</label>`).join('')}
-    <div class="row" style="margin-top:12px;gap:8px"><button class="btn pri grow" data-act="pick-save">Add selected</button><button class="btn" data-act="close">Cancel</button></div>`)},
- 'pick-save':()=>{document.querySelectorAll('#sheet input:checked').forEach(c=>{const d=dvr(c.value);d.groupIds.push(ui.groupId);d.updatedAt=nowISO()});save();closeModal();render()},
  'rename-diver':el=>{const d=dvr(el.dataset.id);const nm=prompt('Diver name',d.name);if(nm&&nm.trim()){d.name=nm.trim();d.updatedAt=nowISO();save();render()}},
  'remove-diver':el=>{const d=dvr(el.dataset.id);if(!confirm(`Remove ${d.name} from this class? Past attendance is kept.`))return;d.groupIds=d.groupIds.filter(g=>g!==ui.groupId);if(!d.groupIds.length)d.active=false;d.updatedAt=nowISO();save();render()},
 
@@ -824,7 +828,6 @@ const A={
  'suite-save':()=>{S.suite=val('suite_txt').split('\n').map(l=>l.split('|').map(s=>s.trim())).filter(p=>p[0]&&p[1]).map(p=>({name:p[0],url:p[1]}));save();toast('Saved')},
  'backup':()=>download(`attendance_backup_${today()}.json`,JSON.stringify(S,null,1),'application/json'),
  'restore':()=>document.getElementById('restoreFile').click(),
- 'import-roster':()=>importRoster(),
 };
 const val=id=>document.getElementById(id)?.value.trim()||'';
 const DAY_NAMES=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -834,23 +837,14 @@ function groupForm(g){
   const selDays=g?.days||[];
   const allDivers=S.divers.filter(d=>d.active!==false).sort((a,b)=>a.name.localeCompare(b.name));
   const enrolled=g?allDivers.filter(d=>d.groupIds.includes(g.id)):[];
-  const available=g?allDivers.filter(d=>!d.groupIds.includes(g.id)):allDivers;
 
   const daychips=DAY_NAMES.map((n,i)=>`<button type="button" class="gf-day${selDays.includes(i)?' on':''}" data-day="${i}">${n}</button>`).join('');
 
-  const studentList=allDivers.length?`<div class="gf-stu-tools">
-    <input class="in" id="gf-search" type="search" placeholder="Search divers…" autocomplete="off">
-    <div class="gf-stu-bar">
-      <span class="gf-count" id="gf-count"></span>
-      <button type="button" class="btn" id="gf-all">Select all</button>
-      <button type="button" class="btn" id="gf-none">Deselect all students</button>
-    </div>
+  const studentList=`<div class="gf-stu-tools">
+    <div class="adder" id="gf-adder"><input class="in" placeholder="＋ Add a diver — type a name…" autocomplete="off"><div class="adder-res"></div></div>
+    <div class="gf-stu-bar"><span class="gf-count" id="gf-count"></span><button type="button" class="btn" id="gf-none">Remove all students</button></div>
   </div>
-  <div id="gf-students">${allDivers.map(d=>{
-      const checked=enrolled.some(e=>e.id===d.id);
-      return `<label class="gf-student-row" data-name="${esc(d.name.toLowerCase())}"><input type="checkbox" name="gs" value="${d.id}"${checked?' checked':''}> ${esc(d.name)}</label>`;
-    }).join('')}</div>`
-  :`<div class="mute" style="padding:10px 0;font-size:13px">No students yet — you can add them after creating the class.</div>`;
+  <div id="gf-students"></div>`;
 
   modal(`<div class="gf-head"><h3>${g?'Edit class':'New class'}</h3><button type="button" class="gf-x" data-act="close" aria-label="Close">×</button></div>
   <div class="gf-body">
@@ -885,21 +879,19 @@ function groupForm(g){
     s.classList.add('gf');
     if(!g) s.querySelector('#gn').focus();
     s.querySelectorAll('.gf-day').forEach(b=>b.addEventListener('click',()=>b.classList.toggle('on')));
-    const boxes=[...s.querySelectorAll('input[name=gs]')];
-    const countEl=s.querySelector('#gf-count');
-    const updateCount=()=>{if(countEl)countEl.textContent=`${boxes.filter(b=>b.checked).length} of ${boxes.length} selected`};
-    boxes.forEach(b=>b.addEventListener('change',updateCount));
-    updateCount();
-    const visible=()=>boxes.filter(b=>b.closest('label').style.display!=='none');
-    s.querySelector('#gf-all')?.addEventListener('click',()=>{visible().forEach(b=>b.checked=true);updateCount()});
-    s.querySelector('#gf-none')?.addEventListener('click',()=>{boxes.forEach(b=>b.checked=false);updateCount()});
-    const gfs=s.querySelector('#gf-search');
-    if(gfs) gfs.addEventListener('input',()=>{
-      const q=gfs.value.toLowerCase().trim();
-      s.querySelectorAll('#gf-students label[data-name]').forEach(row=>{
-        row.style.display=(!q||row.dataset.name.includes(q))?'':'none';
-      });
-    });
+    const sel=enrolled.map(d=>d.id);
+    const list=s.querySelector('#gf-students'),countEl=s.querySelector('#gf-count'),none=s.querySelector('#gf-none');
+    const drawSel=()=>{
+      const ds=sel.map(dvr).filter(Boolean).sort((a,b)=>a.name.localeCompare(b.name));
+      list.innerHTML=ds.length?ds.map(d=>`<div class="gf-enrolled"><input type="hidden" name="gs" value="${d.id}"><span class="grow">${esc(d.name)}</span><button type="button" class="gf-rm" data-rm="${d.id}">Remove</button></div>`).join('')
+        :`<div class="adder-hint">No students in this class yet. Type a name above to add one.</div>`;
+      countEl.textContent=`${ds.length} student${ds.length===1?'':'s'}`;
+      none.style.display=ds.length?'':'none';
+    };
+    list.addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;sel.splice(sel.indexOf(b.dataset.rm),1);drawSel()});
+    none.addEventListener('click',()=>{if(!confirm(`Remove all ${sel.length} students from this class? (Saved when you tap Save class.)`))return;sel.length=0;drawSel()});
+    mountAdder(s.querySelector('#gf-adder'),{isIn:d=>sel.includes(d.id),onAdd:d=>{sel.push(d.id);drawSel();toast(`Added ${d.name}`)}});
+    drawSel();
   });
 }
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
@@ -924,7 +916,7 @@ document.addEventListener('change',async e=>{
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
-console.info('[DiveAttendance] build 2026-12-05e');
+console.info('[DiveAttendance] build 2026-12-05f');
 async function currentToken(force){
   try{
     const c=window.supabaseClient;
@@ -988,20 +980,46 @@ function updateSyncBadge(){
   b.style.display='';b.className=syncState==='ok'?'ok':syncState==='err'?'err':'';b.textContent=syncState==='ok'?'● synced':syncState==='err'?'● sync error':syncState==='…'?'syncing…':'● connected';
 }
 
-async function importRoster(){
-  if(!configured())return toast('Connect sync in Settings first');
-  try{
-    const y=S.sync,rows=await syncApi(`/rest/v1/${encodeURIComponent(y.rosterTable)}?select=*&limit=2000`);
-    const nameOf=r=>(r[y.nameCol]||[r[y.firstCol],r[y.lastCol]].filter(Boolean).join(' ')||'').trim();
-    let added=0,linked=0;
-    for(const r of rows){
-      const nm=nameOf(r);if(!nm)continue;const ext=String(r.id??'');
-      let d=S.divers.find(x=>(ext&&x.extId===ext)||x.name.toLowerCase()===nm.toLowerCase());
-      if(!d){d={id:uid(),name:nm,groupIds:[ui.groupId],active:true,extId:ext,updatedAt:nowISO()};S.divers.push(d);added++}
-      else{if(ext&&!d.extId)d.extId=ext;if(!d.groupIds.includes(ui.groupId)){d.groupIds.push(ui.groupId);linked++}d.active=true;d.updatedAt=nowISO()}
-    }
-    save();toast(`Imported ${added} new, linked ${linked}`);render();
-  }catch(e){toast('Import failed: '+e.message+' — check table/column names in Settings')}
+let ddRoster=null,ddRosterAt=0;
+async function loadDDRoster(){
+  if(!configured())return [];
+  if(ddRoster&&Date.now()-ddRosterAt<5*60e3)return ddRoster;
+  const y=S.sync,filt=y.rosterTable==='profiles'?'&role=eq.diver&status=neq.inactive':'';
+  const rows=await syncApi(`/rest/v1/${encodeURIComponent(y.rosterTable)}?select=*${filt}&limit=2000`)||[];
+  const nameOf=r=>(r[y.nameCol]||[r[y.firstCol],r[y.lastCol]].filter(Boolean).join(' ')||'').trim();
+  ddRoster=rows.map(r=>({ext:String(r.id??''),name:nameOf(r)})).filter(r=>r.name);ddRosterAt=Date.now();
+  return ddRoster;
+}
+function localFor(ext,name){return S.divers.find(x=>(ext&&x.extId===ext)||x.name.toLowerCase()===name.toLowerCase())}
+function mountAdder(root,{isIn,onAdd}){
+  const q=root.querySelector('.in'),res=root.querySelector('.adder-res');
+  let dd=ddRoster||[];
+  loadDDRoster().then(r=>{dd=r;if(q.value.trim())draw()}).catch(()=>{});
+  const draw=()=>{
+    const v=q.value.trim(),lv=v.toLowerCase();
+    if(!v){res.innerHTML='';root.classList.remove('open');return}
+    const seen=new Set(),opts=[];
+    for(const d of S.divers){if(d.active===false&&!d.extId)continue;if(!d.name.toLowerCase().includes(lv))continue;seen.add(d.name.toLowerCase());if(d.extId)seen.add('x:'+d.extId);opts.push({k:'l:'+d.id,name:d.name,inside:isIn(d)})}
+    for(const r of dd){if(!r.name.toLowerCase().includes(lv)||seen.has('x:'+r.ext)||seen.has(r.name.toLowerCase()))continue;seen.add(r.name.toLowerCase());opts.push({k:'d:'+r.ext,name:r.name,inside:false,tag:'DiveDrills'})}
+    opts.sort((a,b)=>a.inside-b.inside||a.name.localeCompare(b.name));
+    const exact=opts.some(o=>o.name.toLowerCase()===lv);
+    let h=opts.slice(0,8).map(o=>o.inside
+      ?`<div class="adder-hint">${esc(o.name)} — already in this class</div>`
+      :`<button type="button" class="adder-row" data-k="${esc(o.k)}"><span class="grow">${esc(o.name)}</span>${o.tag?`<span class="tag">${o.tag}</span>`:''}<span class="go">Add</span></button>`).join('');
+    if(!exact)h+=`<button type="button" class="adder-row" data-k="n:"><span class="grow">Create new diver “${esc(v)}”</span><span class="go">Add</span></button>`;
+    res.innerHTML=h;root.classList.add('open');
+  };
+  q.addEventListener('input',draw);
+  q.addEventListener('keydown',e=>{if(e.key==='Escape'){q.value='';draw()}});
+  res.addEventListener('click',e=>{
+    const b=e.target.closest('.adder-row');if(!b)return;
+    const k=b.dataset.k;let d;
+    if(k.startsWith('l:'))d=dvr(k.slice(2));
+    else if(k.startsWith('d:')){const r=dd.find(x=>x.ext===k.slice(2));if(!r)return;d=localFor(r.ext,r.name);if(!d){d={id:uid(),name:r.name,groupIds:[],active:true,extId:r.ext,updatedAt:nowISO()};S.divers.push(d)}else if(!d.extId){d.extId=r.ext}}
+    else{const nm=q.value.trim();if(!nm)return;d=localFor('',nm)||(S.divers.push({id:uid(),name:nm,groupIds:[],active:true,extId:'',updatedAt:nowISO()}),S.divers[S.divers.length-1])}
+    if(!d||isIn(d))return;
+    q.value='';draw();onAdd(d);
+  });
 }
 
 /* ---- Public hooks for other DiveDrills apps ---- */
