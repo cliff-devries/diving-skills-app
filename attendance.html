@@ -1076,7 +1076,7 @@ document.addEventListener('change',async e=>{
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
-console.info('[DiveAttendance] build 2026-12-06c');
+console.info('[DiveAttendance] build 2026-12-06d');
 async function currentToken(force){
   try{
     const c=window.supabaseClient;
@@ -1109,6 +1109,35 @@ const toRemote={
   att_sessions:(s,k)=>{const [date,gid]=k.split('|');return{id:k,date,group_id:gid,note:s.note||'',updated_at:s.updatedAt}}
 };
 let syncing=false,syncState='',syncT;
+function dedupeDivers(){
+  const t=nowISO(),groups={};let merged=0;
+  for(const d of S.divers){if(d.active===false)continue;(groups[d.name.trim().toLowerCase()]||=[]).push(d)}
+  for(const list of Object.values(groups)){
+    const buckets=[];
+    for(const d of list.sort((a,b)=>(b.extId?1:0)-(a.extId?1:0)||a.id.localeCompare(b.id))){
+      const home=buckets.find(b=>!d.extId||!b[0].extId||b[0].extId===d.extId);
+      home?home.push(d):buckets.push([d]);
+    }
+    for(const b of buckets){
+      if(b.length<2)continue;
+      const keep=b[0];
+      for(const dupe of b.slice(1)){
+        if(!keep.extId&&dupe.extId)keep.extId=dupe.extId;
+        keep.groupIds=[...new Set([...(keep.groupIds||[]),...(dupe.groupIds||[])])];
+        for(const [k,r] of Object.entries(S.records)){
+          if(r.diverId!==dupe.id)continue;
+          delete S.records[k];
+          const nk=rkey(r.date,r.groupId,keep.id),ex=S.records[nk];
+          if(!ex||(ex.updatedAt||'')<(r.updatedAt||''))S.records[nk]={...r,id:nk,diverId:keep.id,updatedAt:t};
+        }
+        dupe.active=false;dupe.extId='';dupe.groupIds=[];dupe.updatedAt=t;merged++;
+      }
+      keep.updatedAt=t;
+    }
+  }
+  return merged;
+}
+if(dedupeDivers())try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
 function scheduleSync(){if(!S.sync.auto||!configured())return;clearTimeout(syncT);syncT=setTimeout(()=>syncNow(false),3000)}
 async function syncNow(manual){
   if(!configured()){if(manual)toast('Set up sync in Settings first');return}
@@ -1130,7 +1159,8 @@ async function syncNow(manual){
     for(const r of await pull('att_records')){const u=iso(r.updated_at);newest=u>newest?u:newest;const l=S.records[r.id];if(!l||u>(l.updatedAt||''))S.records[r.id]=norm({id:r.id,date:r.date,groupId:r.group_id,diverId:r.diver_id,flags:r.flags||[],status:r.status,practice:r.practice||'',note:r.note,updatedAt:u})}
     for(const s of await pull('att_sessions')){const u=iso(s.updated_at);newest=u>newest?u:newest;const l=S.sessions[s.id];if(!l||u>(l.updatedAt||''))S.sessions[s.id]={note:s.note,updatedAt:u}}
     S.sync.lastPull=newest;
-    localStorage.setItem(KEY,JSON.stringify(S));setSync('ok');if(manual)toast('Synced');render();
+    const dd=dedupeDivers();
+    localStorage.setItem(KEY,JSON.stringify(S));setSync('ok');if(manual)toast('Synced');render();if(dd)scheduleSync();
   }catch(e){setSync('err');toast('Sync failed: '+e.message)}
   finally{syncing=false}
 }
