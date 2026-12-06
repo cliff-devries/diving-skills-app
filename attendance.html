@@ -826,12 +826,6 @@ function vSettings(){
       `<div class="chk" style="margin-top:12px"><input type="checkbox" id="s_auto" ${y.auto?'checked':''}><label for="s_auto">Sync automatically after changes</label></div>
        <button class="btn sm" style="margin-top:8px" data-act="s-save-auto">Save preference</button>`}
     </div>
-  <div class="h2">Roster import</div><div class="card">
-    <p class="mute" style="margin-top:0">Which table holds your divers? Used by the “Add a diver” search to find DiveDrills divers.</p>
-    <label class="f">Table</label><input class="in" id="r_table" value="${esc(y.rosterTable)}">
-    <div class="row" style="gap:8px"><div class="grow"><label class="f">Full-name column</label><input class="in" id="r_name" value="${esc(y.nameCol)}"></div></div>
-    <div class="row" style="gap:8px"><div class="grow"><label class="f">First-name column</label><input class="in" id="r_first" value="${esc(y.firstCol)}"></div><div class="grow"><label class="f">Last-name column</label><input class="in" id="r_last" value="${esc(y.lastCol)}"></div></div>
-    <button class="btn" style="margin-top:12px" data-act="r-save">Save</button></div>
   <div class="h2">Data</div><div class="card"><div class="row" style="gap:8px;flex-wrap:wrap">
     <button class="btn" data-act="backup">⇩ Backup (JSON)</button><button class="btn" data-act="restore">⇡ Restore</button></div>
     <input type="file" id="restoreFile" accept="application/json" style="display:none"></div>`;
@@ -934,7 +928,6 @@ const A={
  's-save-auto':()=>{S.sync.auto=document.getElementById('s_auto')?.checked??true;save();toast('Saved')},
  's-sync':()=>syncNow(true),
  's-signout':()=>{S.sync.token='';S.sync.refresh='';save();render();toast('Disconnected')},
- 'r-save':()=>{Object.assign(S.sync,{rosterTable:val('r_table'),nameCol:val('r_name'),firstCol:val('r_first'),lastCol:val('r_last')});save();toast('Saved')},
  'backup':()=>download(`attendance_backup_${today()}.json`,JSON.stringify(S,null,1),'application/json'),
  'restore':()=>document.getElementById('restoreFile').click(),
 };
@@ -1069,7 +1062,7 @@ document.addEventListener('change',async e=>{
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
-console.info('[DiveAttendance] build 2026-12-06f');
+console.info('[DiveAttendance] build 2026-12-06g');
 async function currentToken(force){
   try{
     const c=window.supabaseClient;
