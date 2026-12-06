@@ -620,7 +620,7 @@ function vAttend(){
   h+=`<div class="h2">${esc(fmtDate(sel))}</div>`;
   if(!showGs.length){h+=`<div class="empty">No classes on ${new Date(sel+'T12:00:00').toLocaleDateString(undefined,{weekday:'long'})}.<br><span class="mute" style="font-size:13px">Repeat days are set in Classes → tap a class.</span></div>`;return h}
   h+=showGs.map(g=>{
-    const c=counts(sel,g.id),n=Object.values(c).reduce((a,b)=>a+b,0),marked=n-c.none;
+    const c=counts(sel,g.id),marked=c.P+c.A,n=marked+c.none;
     const pct=n?Math.round(marked/n*100):0;
     return `<div class="att-class-row" data-act="attend-class" data-date="${sel}" data-id="${g.id}">
       <div class="dot" style="background:${g.color}"></div>
@@ -1070,7 +1070,7 @@ document.addEventListener('change',async e=>{
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
-console.info('[DiveAttendance] build 2026-12-05k');
+console.info('[DiveAttendance] build 2026-12-06a');
 async function currentToken(force){
   try{
     const c=window.supabaseClient;
