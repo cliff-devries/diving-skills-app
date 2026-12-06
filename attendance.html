@@ -190,6 +190,9 @@ select.in{color-scheme:dark}
 .att-backbar a{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.8rem;font-weight:600;text-decoration:none}
 .att-backbar a:hover{color:var(--accent)}
 @media(min-width:768px){.att-backbar{display:none}}
+.hub-link{display:none;flex:none;color:var(--muted);text-decoration:none;font-size:.82rem;font-weight:600;padding:5px 10px;border-radius:6px;border:1px solid var(--border);white-space:nowrap;transition:color .12s,border-color .12s}
+.hub-link:hover{color:var(--text);border-color:var(--muted)}
+@media(min-width:768px){.hub-link{display:inline-block}}
 
 /* ---- Attendance nav row ---- */
 .att-nav{display:flex;align-items:center;gap:4px;padding:10px 0 4px}
@@ -295,6 +298,7 @@ select.in{color-scheme:dark}
     <button class="ib" id="back" style="display:none" data-act="back" aria-label="Back">‹</button>
     <span class="att-wordmark" data-act="home-title" role="button" tabindex="0" style="cursor:pointer" aria-label="Go to today's attendance"><span class="dive">Dive</span><span class="part" id="title-part">Attendance</span></span>
     <span id="sync" style="display:none"></span>
+    <a href="hub.html" class="hub-link">⬡ DiveCentral</a>
   </div>
   <nav id="bnav" aria-label="Main navigation">
     <button data-act="nav-attend">Attendance</button>
@@ -1072,7 +1076,7 @@ document.addEventListener('change',async e=>{
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
-console.info('[DiveAttendance] build 2026-12-06b');
+console.info('[DiveAttendance] build 2026-12-06c');
 async function currentToken(force){
   try{
     const c=window.supabaseClient;
