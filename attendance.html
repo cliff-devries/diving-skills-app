@@ -379,7 +379,7 @@ let ui={view:'attend',groupId:null,date:today(),diverId:null,attendDate:today(),
 let authToken='';
 
 /* ---------- helpers ---------- */
-const activeGroups=()=>S.groups.filter(g=>!g.archived);
+const activeGroups=()=>S.groups.filter(g=>!g.archived).sort((a,b)=>(a.name||'').localeCompare(b.name||'',undefined,{numeric:true,sensitivity:'base'}));
 const lastFirst=n=>{const p=(n||'').trim().split(/\s+/);return p.length>1?p[p.length-1]+' '+p.slice(0,-1).join(' '):p[0]||''};
 const byLast=(a,b)=>lastFirst(a.name).localeCompare(lastFirst(b.name),undefined,{sensitivity:'base'});
 const groupDivers=gid=>S.divers.filter(d=>d.active!==false&&d.groupIds.includes(gid)).sort((a,b)=>a.name.localeCompare(b.name));
@@ -1067,7 +1067,7 @@ document.addEventListener('change',async e=>{
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
-console.info('[DiveAttendance] build 2026-12-06h');
+console.info('[DiveAttendance] build 2026-12-06i');
 async function currentToken(force){
   try{
     const c=window.supabaseClient;
