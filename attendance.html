@@ -924,6 +924,7 @@ document.addEventListener('change',async e=>{
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
+console.info('[DiveAttendance] build 2026-12-05e');
 async function currentToken(force){
   try{
     const c=window.supabaseClient;
