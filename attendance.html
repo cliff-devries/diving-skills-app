@@ -285,7 +285,7 @@ select.in{color-scheme:dark}
 <header id="topwrap">
   <div id="top">
     <button class="ib" id="back" style="display:none" data-act="back" aria-label="Back">‹</button>
-    <span class="att-wordmark"><span class="dive">Dive</span><span class="part" id="title-part">Attendance</span></span>
+    <span class="att-wordmark" data-act="home-title" role="button" tabindex="0" style="cursor:pointer" aria-label="Go to today's attendance"><span class="dive">Dive</span><span class="part" id="title-part">Attendance</span></span>
     <span id="sync" style="display:none"></span>
   </div>
   <nav id="bnav" aria-label="Main navigation">
@@ -486,16 +486,14 @@ function vHome(){
   if(!gs.length)return `<div class="empty"><div style="font-size:48px">🏊</div><h2 style="margin:12px 0 8px">Welcome to DiveAttendance</h2>
     <p style="margin-bottom:16px">Create your first class (for example "Tuesday Group A"), then add divers and start taking attendance.</p>
     <button class="btn pri" data-act="add-group">Create a class</button>
-    <p class="mute" style="margin-top:24px">Already have divers in DiveDrills? Open Settings → Sync to import your roster.</p>
+    <p class="mute" style="margin-top:24px">After creating a class, tap it to add divers one at a time — DiveDrills divers show up in the search.</p>
     <button class="btn" data-act="nav-settings" style="margin-top:8px">Open Settings</button></div>`;
-  const t=today();
-  return `<div class="h2">Classes · ${esc(fmtDate(t))}</div>`+gs.map(g=>{
-    const n=groupDivers(g.id).length,c=counts(t,g.id),marked=n-c.none;
-    return `<div class="cls" data-act="open-group" data-id="${g.id}">
+  return `<div class="h2">Classes</div><div class="mute" style="font-size:13px;margin:-4px 0 10px">Tap a class to edit it.</div>`+gs.map(g=>{
+    const n=groupDivers(g.id).length;
+    return `<div class="cls" data-act="edit-group-home" data-id="${g.id}" role="button" aria-label="Edit ${esc(g.name)}">
       <div class="dot" style="background:${g.color}"></div>
       <div class="grow"><b>${esc(g.name)}</b><span class="mute">${n} diver${n===1?'':'s'}${g.when?' · '+esc(g.when):''}</span></div>
-      <span class="pill ${n&&marked===n?'done':''}">${n?`${marked}/${n} today`:'empty'}</span>
-      <button class="btn sm noprint" data-act="edit-group-home" data-id="${g.id}" onclick="event.stopPropagation()" style="flex:none;margin-left:4px">Edit</button></div>`}).join('');
+      <span class="mute" style="flex:none;font-size:14px">Edit ›</span></div>`}).join('');
 }
 
 function weekDays(anchor){
@@ -805,6 +803,7 @@ function vSettings(){
 
 /* ---------- actions ---------- */
 const A={
+ 'home-title':()=>{if(ui.view==='roll'&&ui.draft?.dirty&&!confirm('Leave without saving attendance?'))return;closeModal();goAttendToday()},
  'back':()=>ui.view==='roll'?rollCancel():back(),
  'go-reports':()=>{ui.stack=[];ui.view='reports';render();window.scrollTo(0,0)},
  'go-settings':()=>{ui.stack=[];ui.view='settings';render();window.scrollTo(0,0)},
@@ -1027,7 +1026,7 @@ document.addEventListener('change',async e=>{
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
-console.info('[DiveAttendance] build 2026-12-05h');
+console.info('[DiveAttendance] build 2026-12-05i');
 async function currentToken(force){
   try{
     const c=window.supabaseClient;
