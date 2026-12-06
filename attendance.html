@@ -101,6 +101,8 @@ main{max-width:720px;margin:0 auto;padding:18px 20px calc(40px + env(safe-area-i
 .rrow .tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}
 .rrow .tg{font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;background:var(--surface-raised);color:var(--muted)}
 .rrow .tg.L{color:var(--L)}.rrow .tg.M{color:var(--M)}.rrow .tg.E{color:var(--E)}
+.rrow .tg.mk{color:var(--accent)}
+.roll-foot{position:sticky;bottom:0;z-index:5;display:flex;gap:8px;margin:16px -4px 0;padding:12px 4px calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--border)}
 .rrow .tg.note{font-weight:400;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tog{width:44px;height:44px;border-radius:50%;border:2px solid var(--border);background:var(--surface-raised);color:var(--muted);font-size:20px;font-weight:800;display:grid;place-items:center;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .tog.P{background:var(--P);border-color:var(--P);color:#0f0f0f}
@@ -333,7 +335,7 @@ let S=load();
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s){const b=blank();return{...b,...s,sync:{...b.sync,...s.sync}}}}catch(e){}return blank()}
 let saveT;
 function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Storage full')}},50);scheduleSync()}
-let ui={view:'home',groupId:null,date:today(),diverId:null,attendDate:'',attendView:'week',rep:{type:'daily',from:addDays(today(),-30),to:today(),groupId:'',diverId:''},stack:[]};
+let ui={view:'attend',groupId:null,date:today(),diverId:null,attendDate:today(),draft:null,attendView:'week',rep:{type:'daily',from:addDays(today(),-30),to:today(),groupId:'',diverId:''},stack:[]};
 
 /* Supabase session from auth.js — set after initAuth() */
 let authToken='';
@@ -348,6 +350,25 @@ function setStatus(date,g,d,status){
   const k=rkey(date,g,d),r=S.records[k]||{id:k,date,groupId:g,diverId:d,status:'',note:''};
   r.status=status;r.updatedAt=nowISO();S.records[k]=r;save();
 }
+function startRoll(date,gid){ui.stack=[];ui.date=date;ui.groupId=gid;ui.draft={recs:{},note:undefined,dirty:false};ui.view='roll';render();window.scrollTo(0,0)}
+function rollRec(did){return ui.draft?.recs[did]||rec(ui.date,ui.groupId,did)}
+function draftSet(did,patch){
+  const k=rkey(ui.date,ui.groupId,did),cur=rollRec(did);
+  ui.draft.recs[did]={...(cur||{id:k,date:ui.date,groupId:ui.groupId,diverId:did,status:'',practice:'',note:''}),...patch};
+  ui.draft.dirty=true;
+}
+function goAttendToday(){ui.draft=null;ui.stack=[];ui.attendDate=today();ui.view='attend';render();window.scrollTo(0,0)}
+function rollSave(){
+  const t=nowISO();let n=0;
+  for(const [did,r] of Object.entries(ui.draft.recs)){
+    const old=rec(ui.date,ui.groupId,did)||{};
+    if((old.status||'')===(r.status||'')&&(old.practice||'')===(r.practice||'')&&(old.note||'')===(r.note||''))continue;
+    S.records[r.id]={...r,updatedAt:t};n++;
+  }
+  if(ui.draft.note!==undefined)S.sessions[`${ui.date}|${ui.groupId}`]={note:ui.draft.note,updatedAt:t};
+  save();toast('Attendance saved');goAttendToday();
+}
+function rollCancel(){if(ui.draft?.dirty&&!confirm('Discard the attendance changes for this class?'))return;goAttendToday()}
 function setDetail(date,g,d,{status,practice,note}){
   const k=rkey(date,g,d),r=S.records[k]||{id:k,date,groupId:g,diverId:d,status:'',note:''};
   Object.assign(r,{status,practice,note,updatedAt:nowISO()});S.records[k]=r;save();
@@ -357,7 +378,14 @@ function setNote(date,g,d,note){
   r.note=note;r.updatedAt=nowISO();S.records[k]=r;save();
 }
 function toast(msg){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--surface-raised);border:1px solid var(--border);color:var(--text);padding:10px 16px;border-radius:99px;z-index:300;font-size:14px';document.body.appendChild(t)}t.textContent=msg;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2200)}
-function counts(date,gid){const c={...zeroC(),none:0};for(const d of groupDivers(gid)){const r=rec(date,gid,d.id);if(r&&r.status)c[r.status]++;else c.none++}return c}
+const hasMark=r=>!!(r&&(r.status||r.practice||r.note));
+function classDivers(date,gid,get){
+  const enrolled=groupDivers(gid),ids=new Set(enrolled.map(d=>d.id));
+  const extra=S.divers.filter(d=>!ids.has(d.id)&&hasMark(get(d.id))).sort((a,b)=>a.name.localeCompare(b.name));
+  return enrolled.map(d=>({d,makeup:false})).concat(extra.map(d=>({d,makeup:true})));
+}
+function countList(list,get){const c={...zeroC(),none:0};for(const {d} of list){const r=get(d.id);if(r&&r.status)c[r.status]++;else c.none++}return c}
+function counts(date,gid){const get=id=>rec(date,gid,id);return countList(classDivers(date,gid,get),get)}
 
 /* ---------- modal ---------- */
 function modal(html,onMount){const m=document.getElementById('modal'),s=document.getElementById('sheet');s.className='sheet';s.innerHTML=html;m.classList.add('show');onMount&&onMount(s)}
@@ -394,6 +422,13 @@ function render(){
     const t=b.dataset.act?.replace('nav-','');
     b.classList.toggle('active',t===tab);
   });
+  if(ui.view==='roll'&&ui.draft){
+    const root=document.getElementById('roll-adder');
+    if(root)mountAdder(root,{
+      isIn:d=>classDivers(ui.date,ui.groupId,rollRec).some(x=>x.d.id===d.id),
+      onAdd:d=>{d.active=true;draftSet(d.id,{status:'P'});toast(`${d.name} added for this practice`);render()}
+    });
+  }
   if(ui.view==='roster'){
     const g=grp(ui.groupId),root=document.getElementById('roster-adder');
     if(g&&root)mountAdder(root,{
@@ -551,7 +586,7 @@ function vAttend(){
   h+=`<div class="h2">${esc(fmtDate(sel))}</div>`;
   if(!showGs.length){h+=`<div class="empty">No classes scheduled.</div>`;return h}
   h+=showGs.map(g=>{
-    const n=groupDivers(g.id).length,c=counts(sel,g.id),marked=n-c.none;
+    const c=counts(sel,g.id),n=Object.values(c).reduce((a,b)=>a+b,0),marked=n-c.none;
     const pct=n?Math.round(marked/n*100):0;
     return `<div class="att-class-row" data-act="attend-class" data-date="${sel}" data-id="${g.id}">
       <div class="dot" style="background:${g.color}"></div>
@@ -572,30 +607,28 @@ function vAttend(){
 
 function vRoll(){
   const g=grp(ui.groupId);if(!g)return '<div class="empty">Class not found</div>';
-  const ds=groupDivers(g.id),c=counts(ui.date,g.id),sn=S.sessions[`${ui.date}|${g.id}`]?.note;
+  if(!ui.draft)ui.draft={recs:{},note:undefined,dirty:false};
+  const list=classDivers(ui.date,g.id,rollRec),c=countList(list,rollRec);
+  const sn=ui.draft.note!==undefined?ui.draft.note:S.sessions[`${ui.date}|${g.id}`]?.note;
   const sub=[fmtDate(ui.date),g.startTime?fmtTime12(g.startTime):''].filter(Boolean).join(' · ');
   let h=`<div class="roll-head"><div class="rh-bar" style="background:${g.color}"></div><div class="grow"><h2>${esc(g.name)}</h2><div class="mute">${esc(sub)}${g.info?' · '+esc(g.info):''}</div></div></div>
-    <div class="datebar noprint">
-    <button class="btn" data-act="date-prev">‹</button>
-    <input type="date" value="${ui.date}" data-act="date-set">
-    <button class="btn" data-act="date-next">›</button>
-    <button class="btn" data-act="date-today">Today</button></div>
     <div class="chips">${ORDER.filter(s=>s==='P'||s==='A'||c[s]).map(s=>`<div class="chip"><b style="color:var(--${s})">${c[s]}</b><span>${STATUS[s]}</span></div>`).join('')}<div class="chip"><b>${c.none}</b><span>Unmarked</span></div></div>
     <div class="row noprint" style="margin-bottom:12px;gap:8px;flex-wrap:wrap">
-      <button class="btn pri sm" data-act="all-present">✓ Mark all present</button>
-      <button class="btn sm" data-act="session-note">${sn?'✎ Edit':'＋ Add'} class note</button>
-      <button class="btn sm" data-act="go-roster">👥 Roster</button>
-      <button class="btn sm" data-act="edit-group">✎ Edit class</button></div>`;
+      <button class="btn sm" data-act="session-note">${sn?'✎ Edit':'＋ Add'} class note</button></div>`;
   if(sn)h+=`<div class="card" style="font-size:14px"><b>Class note:</b> ${esc(sn)}</div>`;
-  if(!ds.length)return h+`<div class="empty">No divers in this class yet.<br><br><button class="btn pri" data-act="go-roster">Add divers</button></div>`;
-  h+=ds.map(d=>{const r=rec(ui.date,g.id,d.id)||{},st=r.status||'';
+  if(!list.length)h+=`<div class="empty">No divers in this class yet.<br>Add students from Classes → Edit.</div>`;
+  h+=list.map(({d,makeup})=>{const r=rollRec(d.id)||{},st=r.status||'';
     const sym=st==='P'?'✓':st==='A'?'✕':st?st:'';
-    const tags=[st==='L'||st==='M'||st==='E'?`<span class="tg ${st}">${STATUS[st]}</span>`:'',r.practice?`<span class="tg">${r.practice==='good'?'👍':'👎'} ${PRACTICE[r.practice]}</span>`:'',r.note?`<span class="tg note">📝 ${esc(r.note)}</span>`:''].join('');
+    const tags=[makeup?`<span class="tg mk">Makeup · today only</span>`:'',st==='L'||st==='M'||st==='E'?`<span class="tg ${st}">${STATUS[st]}</span>`:'',r.practice?`<span class="tg">${r.practice==='good'?'👍':'👎'} ${PRACTICE[r.practice]}</span>`:'',r.note?`<span class="tg note">📝 ${esc(r.note)}</span>`:''].join('');
     return `<div class="rrow">
-      <div class="who"><div class="nm" data-act="open-diver" data-id="${d.id}">${esc(d.name)}</div>${tags?`<div class="tags">${tags}</div>`:''}</div>
+      <div class="who"><div class="nm">${esc(d.name)}</div>${tags?`<div class="tags">${tags}</div>`:''}</div>
       <button class="more ${r.practice||r.note||st==='L'||st==='M'||st==='E'?'has':''}" data-act="roll-more" data-id="${d.id}" aria-label="More options for ${esc(d.name)}">⋯</button>
       <button class="tog ${st}" data-act="roll-toggle" data-id="${d.id}" aria-label="${esc(d.name)}: ${st?STATUS[st]:'unmarked'} — tap to change">${sym}</button>
     </div>`}).join('');
+  h+=`<div class="noprint" style="margin-top:14px"><label class="f" style="margin-top:0">Makeup / visiting diver</label>
+    <div class="adder" id="roll-adder"><input class="in" placeholder="＋ Add a diver to this practice only…" autocomplete="off"><div class="adder-res"></div></div>
+    <div class="mute" style="font-size:12px">Adds them to today's attendance for this class without changing the class roster.</div></div>
+    <div class="roll-foot noprint"><button class="btn" data-act="roll-cancel">Cancel</button><button class="btn pri grow" data-act="roll-save">Save attendance</button></div>`;
   return h;
 }
 
@@ -772,7 +805,7 @@ function vSettings(){
 
 /* ---------- actions ---------- */
 const A={
- 'back':()=>back(),
+ 'back':()=>ui.view==='roll'?rollCancel():back(),
  'go-reports':()=>{ui.stack=[];ui.view='reports';render();window.scrollTo(0,0)},
  'go-settings':()=>{ui.stack=[];ui.view='settings';render();window.scrollTo(0,0)},
  'go-roster':()=>go('roster'),
@@ -783,27 +816,29 @@ const A={
  'attend-next':()=>{if(ui.attendView==='month'){const d=new Date((ui.attendDate||today())+'T12:00:00');ui.attendDate=ymd(new Date(d.getFullYear(),d.getMonth()+1,1))}else{ui.attendDate=addDays(ui.attendDate||today(),7)}render()},
  'attend-toggle-view':()=>{ui.attendView=ui.attendView==='month'?'week':'month';render()},
  'attend-today':()=>{ui.attendDate=today();render()},
- 'attend-class':el=>{ui.stack=[];ui.date=el.dataset.date;ui.groupId=el.dataset.id;ui.view='roll';render();window.scrollTo(0,0)},
+ 'attend-class':el=>startRoll(el.dataset.date,el.dataset.id),
  'nav-attend-group':el=>{closeModal();ui.stack=[];ui.date=today();ui.groupId=el.dataset.id;ui.view='roll';render();window.scrollTo(0,0)},
  'nav-students':()=>{ui.stack=[];ui.view='students';render();window.scrollTo(0,0)},
  'nav-report':()=>{ui.stack=[];ui.view='reports';render();window.scrollTo(0,0)},
  'nav-settings':()=>{ui.stack=[];ui.view='settings';render();window.scrollTo(0,0)},
- 'open-group':el=>{ui.date=today();go('roll',{groupId:el.dataset.id})},
+ 'open-group':el=>startRoll(today(),el.dataset.id),
  'open-diver':el=>go('diver',{diverId:el.dataset.id}),
  'date-prev':()=>{ui.date=addDays(ui.date,-1);render()},
  'date-next':()=>{ui.date=addDays(ui.date,1);render()},
  'date-today':()=>{ui.date=today();render()},
  'date-set':el=>{if(el.value){ui.date=el.value;render()}},
- 'roll-toggle':el=>{const d=el.dataset.id,cur=rec(ui.date,ui.groupId,d)?.status||'';setStatus(ui.date,ui.groupId,d,cur==='P'?'A':'P');render()},
+ 'roll-toggle':el=>{const d=el.dataset.id,cur=rollRec(d)?.status||'';draftSet(d,{status:cur==='P'?'A':'P'});render()},
+ 'roll-save':()=>rollSave(),
+ 'roll-cancel':()=>rollCancel(),
  'roll-more':el=>rollMore(el.dataset.id),
  'mark':el=>{const d=el.dataset.id,s=el.dataset.s,cur=rec(ui.date,ui.groupId,d)?.status;setStatus(ui.date,ui.groupId,d,cur===s?'':s);render()},
  'all-present':()=>{let n=0;for(const d of groupDivers(ui.groupId)){if(!rec(ui.date,ui.groupId,d.id)?.status){setStatus(ui.date,ui.groupId,d.id,'P');n++}}toast(n?`Marked ${n} present`:'Everyone already marked');render()},
  'diver-note':el=>{const d=dvr(el.dataset.id);modal(`<h3>Note · ${esc(d.name)}</h3><div class="mute">${esc(fmtDate(ui.date))}</div><textarea class="in" id="nt" placeholder="Injury, left early, dive list changes…" style="margin-top:10px">${esc(rec(ui.date,ui.groupId,d.id)?.note||'')}</textarea>
     <div class="row" style="margin-top:12px;gap:8px"><button class="btn pri grow" data-act="note-save" data-id="${d.id}">Save</button><button class="btn" data-act="close">Cancel</button></div>`,s=>s.querySelector('#nt').focus())},
  'note-save':el=>{setNote(ui.date,ui.groupId,el.dataset.id,document.getElementById('nt').value.trim());closeModal();render()},
- 'session-note':()=>{const k=`${ui.date}|${ui.groupId}`;modal(`<h3>Class note</h3><div class="mute">${esc(fmtDate(ui.date))}</div><textarea class="in" id="nt" placeholder="Focus of practice, pool changes, weather…" style="margin-top:10px">${esc(S.sessions[k]?.note||'')}</textarea>
+ 'session-note':()=>{const k=`${ui.date}|${ui.groupId}`;modal(`<h3>Class note</h3><div class="mute">${esc(fmtDate(ui.date))}</div><textarea class="in" id="nt" placeholder="Focus of practice, pool changes, weather…" style="margin-top:10px">${esc((ui.view==='roll'&&ui.draft?.note!==undefined)?ui.draft.note:(S.sessions[k]?.note||''))}</textarea>
     <div class="row" style="margin-top:12px;gap:8px"><button class="btn pri grow" data-act="session-save">Save</button><button class="btn" data-act="close">Cancel</button></div>`,s=>s.querySelector('#nt').focus())},
- 'session-save':()=>{S.sessions[`${ui.date}|${ui.groupId}`]={note:document.getElementById('nt').value.trim(),updatedAt:nowISO()};save();closeModal();render()},
+ 'session-save':()=>{if(ui.view==='roll'&&ui.draft){ui.draft.note=document.getElementById('nt').value.trim();ui.draft.dirty=true;closeModal();render();return}S.sessions[`${ui.date}|${ui.groupId}`]={note:document.getElementById('nt').value.trim(),updatedAt:nowISO()};save();closeModal();render()},
  'close':()=>closeModal(),
 
  'add-group':()=>groupForm(),
@@ -831,7 +866,7 @@ const A={
      S.groups.push(g);ui.groupId=g.id;
      checkedIds.forEach(did=>{const d=S.divers.find(x=>x.id===did);if(d&&!d.groupIds.includes(g.id)){d.groupIds.push(g.id);d.updatedAt=nowISO()}});
    }
-   save();closeModal();if(!id){ui.date=today();go('roster')}else render()},
+   save();closeModal();if(!id){ui.stack=[];ui.view='home'}render()},
  'group-archive':el=>{if(!confirm('Archive this class? History is kept.'))return;const g=grp(el.dataset.id);g.archived=true;g.updatedAt=nowISO();save();closeModal();ui.stack=[];ui.view='home';render()},
 
  'rename-diver':el=>{const d=dvr(el.dataset.id);const nm=prompt('Diver name',d.name);if(nm&&nm.trim()){d.name=nm.trim();d.updatedAt=nowISO();save();render()}},
@@ -880,7 +915,7 @@ function autoResize(el){
 }
 function bindResize(el){autoResize(el);el.addEventListener('input',()=>autoResize(el))}
 function rollMore(did){
-  const d=dvr(did),r=rec(ui.date,ui.groupId,did)||{};
+  const d=dvr(did),r=rollRec(did)||{},makeup=!classDivers(ui.date,ui.groupId,rollRec).find(x=>x.d.id===did&&!x.makeup);
   let st=r.status||'',pr=r.practice||'';
   const btns=(vals,cur,grp)=>vals.map(([v,l])=>`<button type="button" class="opt${cur===v?' on':''}" data-g="${grp}" data-v="${v}">${l}</button>`).join('');
   modal(`<h3 style="margin-bottom:2px">${esc(d.name)}</h3><div class="mute">${esc(grp(ui.groupId)?.name||'')} · ${esc(fmtDate(ui.date))}</div>
@@ -890,7 +925,8 @@ function rollMore(did){
     <div class="opt-group">${btns([['good','👍 Good practice'],['bad','👎 Bad practice']],pr,'pr')}</div>
     <label class="f">Note</label>
     <textarea class="in" id="rm-note" rows="2" placeholder="Injury, left early, dive list changes…">${esc(r.note||'')}</textarea>
-    <div class="row" style="margin-top:14px;gap:8px"><button class="btn pri grow" id="rm-save">Save</button><button class="btn" data-act="close">Cancel</button></div>`,
+    <div class="row" style="margin-top:14px;gap:8px"><button class="btn pri grow" id="rm-save">Done</button><button class="btn" data-act="close">Cancel</button></div>
+    ${makeup?`<button class="btn dng" id="rm-remove" style="width:100%;margin-top:10px">Remove ${esc(d.name)} from this practice</button>`:''}`,
   s=>{
     bindResize(s.querySelector('#rm-note'));
     s.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{
@@ -900,9 +936,10 @@ function rollMore(did){
       if(b.dataset.g==='st')st=on?'':b.dataset.v;else pr=on?'':b.dataset.v;
     }));
     s.querySelector('#rm-save').addEventListener('click',()=>{
-      setDetail(ui.date,ui.groupId,did,{status:st,practice:pr,note:s.querySelector('#rm-note').value.trim()});
+      draftSet(did,{status:st,practice:pr,note:s.querySelector('#rm-note').value.trim()});
       closeModal();render();
     });
+    s.querySelector('#rm-remove')?.addEventListener('click',()=>{draftSet(did,{status:'',practice:'',note:''});closeModal();render()});
   });
 }
 function groupForm(g){
@@ -971,6 +1008,8 @@ function download(name,text,type){const a=document.createElement('a');a.href=URL
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el)return;
   if(el.tagName==='INPUT'||el.tagName==='SELECT')return;
+  if(ui.view==='roll'&&ui.draft?.dirty&&/^nav-/.test(el.dataset.act)&&!confirm('Leave without saving attendance?'))return;
+  if(/^nav-/.test(el.dataset.act))ui.draft=null;
   const fn=A[el.dataset.act];if(fn){e.preventDefault();fn(el)}
 });
 document.addEventListener('change',e=>{
@@ -988,7 +1027,7 @@ document.addEventListener('change',async e=>{
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
-console.info('[DiveAttendance] build 2026-12-05g');
+console.info('[DiveAttendance] build 2026-12-05h');
 async function currentToken(force){
   try{
     const c=window.supabaseClient;
