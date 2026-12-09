@@ -316,7 +316,7 @@ select.in{color-scheme:dark}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script>
-<script src="js/supabase.js?v=48"></script>
+<script src="js/supabase.js?v=49"></script>
 <script src="js/auth.js?v=6"></script>
 <script>
 /* =====================================================================
@@ -1145,7 +1145,7 @@ let ddRoster=null,ddRosterAt=0;
 async function loadDDRoster(force){
   if(!configured())return [];
   if(!force&&ddRoster&&Date.now()-ddRosterAt<5*60e3)return ddRoster;
-  const y=S.sync,prof=y.rosterTable==='profiles',filt=prof?'&role=eq.diver&status=neq.inactive':'';
+  const y=S.sync,prof=y.rosterTable==='profiles',filt=prof?'&role=eq.diver&status=neq.inactive&status=neq.prospect':'';
   const cols=prof?'id,first_name,last_name':'*';
   const rows=await syncApi(`/rest/v1/${encodeURIComponent(y.rosterTable)}?select=${cols}${filt}&limit=2000`)||[];
   const nameOf=r=>(r[y.nameCol]||[r[y.firstCol],r[y.lastCol]].filter(Boolean).join(' ')||'').trim();

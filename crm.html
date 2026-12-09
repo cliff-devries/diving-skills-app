@@ -796,7 +796,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script>
-<script src="js/supabase.js?v=48"></script>
+<script src="js/supabase.js?v=49"></script>
 <script src="js/auth.js?v=6"></script>
 <script src="js/app.js?v=14"></script>
 
@@ -1009,8 +1009,12 @@ function csvCell(v) {
 }
 
 // Stages a lead may be moved to from the picker.
+function isDiverLead(l) {
+  return !!l.converted_diver_id && !(l.diver && l.diver.status === 'prospect');
+}
+
 function allowedStages(lead) {
-  return lead.converted_diver_id
+  return isDiverLead(lead)
     ? ['member', 'graduated', 'dropped']
     : ['lead', 'registered', 'trial_completed', 'member', 'graduated', 'dropped', 'no_contact'];
 }
@@ -1526,7 +1530,7 @@ function rowHtml(l, today) {
 async function changeStage(id, to) {
   const l = findLead(id);
   if (!l || l.stage === to) return;
-  if (to === 'member' && !l.converted_diver_id) { openConvert(id); return; }
+  if (to === 'member' && !isDiverLead(l)) { openConvert(id); return; }
   try {
     await SupabaseDB.crmUpdateLead(id, { stage: to });
     l.stage = to;
@@ -1549,7 +1553,7 @@ function requestStageChange(id, to) {
   if (sel) sel.value = l.stage; // snap back until confirmed
   if (l.stage === to || detailEdit) return;
   const label = STAGE_BY_KEY[to].label;
-  if (to === 'member' && !l.converted_diver_id) {
+  if (to === 'member' && !isDiverLead(l)) {
     showConfirm({
       title: `${label} needs Convert to Diver`,
       body: `A lead becomes a Member by being converted to a diver, which adds ${esc(leadName(l))} to the DivePractice roster.`,
@@ -1734,7 +1738,7 @@ function leftPanelReadHtml(l) {
   const c = l.contact || {};
   const coach = coachById(l.assigned_coach_id);
   const age = ageFrom(l.date_of_birth);
-  const level = l.converted_diver_id
+  const level = isDiverLead(l)
     ? (detailData.profile ? App.getLevelLabel(detailData.profile.current_level ?? 0) : (detailData.loaded ? '—' : 'Loading…'))
     : (l.stage === 'graduated' ? '—' : 'Not yet a diver');
   return `
@@ -1753,7 +1757,7 @@ function leftPanelReadHtml(l) {
     <div class="ld-card">
       <div class="ld-card-title">Diver</div>
       <div class="ld-contact-name">${esc(leadName(l))}</div>
-      ${infoRow('Current level', esc(level) + (l.converted_diver_id ? ` · <a href="progress.html?diver=${esc(l.converted_diver_id)}">Profile →</a>` : ''))}
+      ${infoRow('Current level', esc(level) + (isDiverLead(l) ? ` · <a href="progress.html?diver=${esc(l.converted_diver_id)}">Profile →</a>` : ''))}
       ${infoRow('Date of birth', l.date_of_birth ? esc(fmtDay(l.date_of_birth)) + (age !== null ? ` <span class="text-secondary">(age ${age})</span>` : '') : '')}
       ${infoRow('Gender', esc(l.gender || ''))}
       ${infoRow('School district', esc(l.school_district || ''))}
@@ -2015,7 +2019,8 @@ function renderLeadPage() {
       </div>
     </div>
     ${progressBarHtml(l)}
-    ${l.converted_diver_id ? `<div class="crm-banner">✅ This diver is in DiveDrills. Edit name, birthdate and parent details here — they update the DiveDrills profile, DiveManager and Attendance automatically.</div>` : ''}
+    ${l.converted_diver_id && !isDiverLead(l) ? `<div class="crm-banner">📝 This diver's record is created. Edit name, birthdate and parent details here. Convert to Diver turns the same record into a DiveDrills diver, with nothing copied.</div>` : ''}
+    ${isDiverLead(l) ? `<div class="crm-banner">✅ This diver is in DiveDrills. Edit name, birthdate and parent details here — they update the DiveDrills profile, DiveManager and Attendance automatically.</div>` : ''}
     <div class="ld-layout">
       <aside class="ld-left">${detailEdit ? leftPanelEditHtml(l) : leftPanelReadHtml(l)}</aside>
       <section class="ld-right">
@@ -2323,6 +2328,7 @@ async function submitConvert() {
     }
     const diverId = await SupabaseDB.crmConvertLead(id, level, coachId);
     l.converted_diver_id = diverId;
+    l.diver = { id: diverId, status: 'unclaimed' };
     l.converted_at = new Date().toISOString();
     l.assigned_coach_id = coachId;
     l.stage = 'member';
@@ -2404,6 +2410,7 @@ async function submitLinkExisting() {
   try {
     await SupabaseDB.crmLinkLeadToExistingDiver(id, diverId);
     l.converted_diver_id = diverId;
+    l.diver = { id: diverId, status: 'unclaimed' };
     l.converted_at = new Date().toISOString();
     l.stage = 'member';
     App.closeModal('convert-modal');

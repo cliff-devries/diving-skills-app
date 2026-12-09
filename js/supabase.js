@@ -985,7 +985,8 @@ const SupabaseDB = {
     const { count, error } = await this.db
       .from('profiles')
       .select('id', { count: 'exact', head: true })
-      .eq('role', 'diver');
+      .eq('role', 'diver')
+      .neq('status', 'prospect');
     if (error) { console.error('[SupabaseDB] getTotalDiverCount:', error.message); return 0; }
     return count ?? 0;
   },
@@ -1030,6 +1031,7 @@ const SupabaseDB = {
       .eq('role', 'diver')
       .neq('status', 'rejected')
       .neq('status', 'inactive')
+      .neq('status', 'prospect')
       .order('last_name', { ascending: true })
       .order('first_name', { ascending: true });
     if (error) { console.error('[SupabaseDB] getAllDivers:', error.message); return []; }
@@ -1352,7 +1354,7 @@ const SupabaseDB = {
   async crmGetLeads() {
     return this._crmFetchAll(() => this.db
       .from('crm_leads')
-      .select('*, contact:crm_contacts(id, full_name, last_name, email, phone, relationship, notes, do_not_contact, street_address, city, zip_code, emergency_contact_name, emergency_contact_phone)')
+      .select('*, diver:profiles!converted_diver_id(id, status), contact:crm_contacts(id, full_name, last_name, email, phone, relationship, notes, do_not_contact, street_address, city, zip_code, emergency_contact_name, emergency_contact_phone)')
       .order('created_at', { ascending: false })
       .order('id'));
   },

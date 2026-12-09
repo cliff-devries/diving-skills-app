@@ -97,7 +97,7 @@ This has caused repeated bugs throughout development.
 | File | Version |
 |------|---------|
 | js/app.js | v=14 |
-| js/supabase.js | v=48 |
+| js/supabase.js | v=49 |
 | js/auth.js | v=6 |
 | js/skills.js | v=5 |
 | js/reports.js | v=12 |
@@ -151,6 +151,7 @@ Upstate Diving's pre-membership pipeline lives in the same Supabase project as D
   the diver exactly like `create_unclaimed_diver` (unclaimed profile + roster row) and copies parent name/email/phone from
   the CRM contact. CRM notes are deliberately NOT copied: `profiles.notes` is readable by the diver and linked parents.
 - The CRM is the ONLY place a diver's name, birthdate, gender, parent name/email/phone, address and health/allergy details are edited (supabase-migration-v93.sql). After conversion the CRM row keeps a link (`converted_diver_id`) and triggers copy lead/contact edits onto the linked `profiles` row, so DiveDrills, DiveManager and Attendance just read it. `update_diver_profile_by_coach` ignores identity fields for a diver with a CRM record (only level, group, coach, start date, nickname change). DiveManager/DiveDrills/Attendance have no add-diver or identity-edit controls; they link to `crm.html#diver/<profile id>`. `crm_adopt_divers` (super user, Data Check tab) creates CRM records for divers that have none. Attendance stores the diver id and reads names live from `profiles`.
+- One diver record from sign-up (supabase-migration-v94.sql): as soon as a lead has a diver first name (public sign-up, Add Lead, import, or a name added later) the trigger `crm_leads_ensure_diver` creates ONE `profiles` row with `status = 'prospect'` (no roster row, no login) and sets `crm_leads.converted_diver_id` to it. The v93 write-through keeps it current. `crm_convert_lead_to_diver` now just flips that row prospect -> unclaimed, adds the roster row and sets the stage to member; nothing is copied. "Linked" no longer means "converted": crm.html uses `isDiverLead(l)` (link present AND profile status not `prospect`; `crmGetLeads` embeds `diver:profiles!converted_diver_id(id,status)`). Prospects are hidden everywhere: `getAllDivers`, `getTotalDiverCount`, Attendance roster, diver_audit, the change log and the broad "authenticated lookup" RLS policy all exclude them; only coaches can read them ("coach reads prospects"). `crm_link_lead_to_existing_diver` drops the prospect row. Deleting a lead deletes its prospect. Any NEW query listing divers must exclude `status = 'prospect'`.
 - Access is active coaches/super users only (`crm_is_coach()`); anon has no table or RPC access; hard delete is super-user only.
 - crm.html is the standalone DiveCRM app (own header + hash tabs #dashboard (kanban)/#leads/#services/#activities/#reports,
   plus a full-page lead detail at #lead/<id>; blue `#2196F3` accent) — it does NOT call `App.renderNav()` and is not
