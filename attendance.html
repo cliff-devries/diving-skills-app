@@ -381,7 +381,8 @@ let authToken='';
 /* ---------- helpers ---------- */
 const activeGroups=()=>S.groups.filter(g=>!g.archived).sort((a,b)=>(a.name||'').localeCompare(b.name||'',undefined,{numeric:true,sensitivity:'base'}));
 const lastFirst=n=>{const p=(n||'').trim().split(/\s+/);return p.length>1?p[p.length-1]+' '+p.slice(0,-1).join(' '):p[0]||''};
-const byLast=(a,b)=>lastFirst(a.name).localeCompare(lastFirst(b.name),undefined,{sensitivity:'base'});
+const sortKey=d=>d.last?d.last+' '+(d.first||''):lastFirst(d.name);
+const byLast=(a,b)=>sortKey(a).localeCompare(sortKey(b),undefined,{sensitivity:'base'});
 const groupDivers=gid=>S.divers.filter(d=>d.active!==false&&d.groupIds.includes(gid)).sort((a,b)=>a.name.localeCompare(b.name));
 const grp=id=>S.groups.find(g=>g.id===id);
 const dvr=id=>S.divers.find(d=>d.id===id);
@@ -903,7 +904,7 @@ const A={
    save();closeModal();if(!id){ui.stack=[];ui.view='home'}render()},
  'group-archive':el=>{if(!confirm('Archive this class? History is kept.'))return;const g=grp(el.dataset.id);g.archived=true;g.updatedAt=nowISO();save();closeModal();ui.stack=[];ui.view='home';render()},
 
- 'rename-diver':el=>{const d=dvr(el.dataset.id);const nm=prompt('Diver name',d.name);if(nm&&nm.trim()){d.name=nm.trim();d.updatedAt=nowISO();save();render()}},
+ 'rename-diver':el=>{const d=dvr(el.dataset.id);if(d.extId){alert('This diver is linked to DiveDrills, so the name is edited there: DiveManager → Roster → Edit. It updates here automatically.');return}const nm=prompt('Diver name',d.name);if(nm&&nm.trim()){d.name=nm.trim();d.updatedAt=nowISO();save();render()}},
  'remove-diver':el=>{const d=dvr(el.dataset.id);if(!confirm(`Remove ${d.name} from this class? Past attendance is kept.`))return;d.groupIds=d.groupIds.filter(g=>g!==ui.groupId);if(!d.groupIds.length)d.active=false;d.updatedAt=nowISO();save();render()},
 
  'rep-type':el=>{ui.rep.type=el.dataset.rtype;render()},
@@ -1067,7 +1068,7 @@ document.addEventListener('change',async e=>{
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
-console.info('[DiveAttendance] build 2026-12-06i');
+console.info('[DiveAttendance] build 2026-12-09a');
 async function currentToken(force){
   try{
     const c=window.supabaseClient;
@@ -1156,7 +1157,8 @@ async function syncNow(manual){
     for(const r of await pull('att_records')){const sv=iso(r.updated_at),u=edited(r);newest=sv>newest?sv:newest;const l=S.records[r.id];if(!l||u>(l.updatedAt||'')){pulledN++;S.records[r.id]=norm({id:r.id,date:r.date,groupId:r.group_id,diverId:r.diver_id,flags:r.flags||[],status:r.status,practice:r.practice||'',note:r.note,updatedAt:u})}}
     for(const s of await pull('att_sessions')){const sv=iso(s.updated_at),u=edited(s);newest=sv>newest?sv:newest;const l=S.sessions[s.id];if(!l||u>(l.updatedAt||'')){pulledN++;S.sessions[s.id]={note:s.note,updatedAt:u}}}
     S.sync.lastPull=newest;
-    const dd=dedupeDivers();
+    let nm=0;try{await loadDDRoster(true);nm=applyLiveNames()}catch(e){}
+    const dd=dedupeDivers()+nm;
     localStorage.setItem(KEY,JSON.stringify(S));setSync('ok');if(manual)toast('Synced');
     const typing=document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
     if(manual||((pulledN||dd)&&!typing))render();
@@ -1171,14 +1173,25 @@ function updateSyncBadge(){
 }
 
 let ddRoster=null,ddRosterAt=0;
-async function loadDDRoster(){
+async function loadDDRoster(force){
   if(!configured())return [];
-  if(ddRoster&&Date.now()-ddRosterAt<5*60e3)return ddRoster;
-  const y=S.sync,filt=y.rosterTable==='profiles'?'&role=eq.diver&status=neq.inactive':'';
-  const rows=await syncApi(`/rest/v1/${encodeURIComponent(y.rosterTable)}?select=*${filt}&limit=2000`)||[];
+  if(!force&&ddRoster&&Date.now()-ddRosterAt<5*60e3)return ddRoster;
+  const y=S.sync,prof=y.rosterTable==='profiles',filt=prof?'&role=eq.diver&status=neq.inactive':'';
+  const cols=prof?'id,first_name,last_name':'*';
+  const rows=await syncApi(`/rest/v1/${encodeURIComponent(y.rosterTable)}?select=${cols}${filt}&limit=2000`)||[];
   const nameOf=r=>(r[y.nameCol]||[r[y.firstCol],r[y.lastCol]].filter(Boolean).join(' ')||'').trim();
-  ddRoster=rows.map(r=>({ext:String(r.id??''),name:nameOf(r)})).filter(r=>r.name);ddRosterAt=Date.now();
+  ddRoster=rows.map(r=>({ext:String(r.id??''),name:nameOf(r),first:(r[y.firstCol]||'').trim(),last:(r[y.lastCol]||'').trim()})).filter(r=>r.name);ddRosterAt=Date.now();
   return ddRoster;
+}
+function applyLiveNames(){
+  if(!ddRoster)return 0;
+  const by=new Map(ddRoster.map(r=>[r.ext,r])),t=nowISO();let n=0;
+  for(const d of S.divers){
+    const p=d.extId&&by.get(d.extId);if(!p)continue;
+    if(d.name!==p.name){d.name=p.name;d.updatedAt=t;n++}
+    if(d.first!==p.first||d.last!==p.last){d.first=p.first;d.last=p.last}
+  }
+  return n;
 }
 function localFor(ext,name){return S.divers.find(x=>(ext&&x.extId===ext)||x.name.toLowerCase()===name.toLowerCase())}
 function mountAdder(root,{isIn,onAdd}){
