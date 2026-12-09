@@ -796,7 +796,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script>
-<script src="js/supabase.js?v=50"></script>
+<script src="js/supabase.js?v=51"></script>
 <script src="js/auth.js?v=6"></script>
 <script src="js/app.js?v=14"></script>
 
@@ -1035,6 +1035,7 @@ const filters = { search: '', stage: '', source: '', location: '', coach: '', ar
 let services = [];
 let servicesAvailable = false;
 let activitiesAll = null;
+let statsExtra = null, statsExtraLoading = false;
 let acVisible = 200;
 const esc = s => App.escHtml(s);
 
@@ -1150,7 +1151,7 @@ async function loadLeads() {
     leads = [];
     showSetupError(err);
   }
-  stageHistoryAll = null;
+  stageHistoryAll = null; statsExtra = null;
   renderAll();
   if (currentView === 'reports') loadReports();
 }
@@ -1247,25 +1248,66 @@ function coachInitials(id) {
   return c ? Auth.getInitials(c.full_name || c.email || '') : '';
 }
 
-function renderKanbanStats(today) {
+function statsRange(today) {
   const now = new Date();
   const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
   const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
   const weekStart = localDateStr(monday), weekEnd = localDateStr(sunday);
   const monthPrefix = today.slice(0, 7);
+  return { weekStart, weekEnd, monthPrefix };
+}
 
-  const active = leads.filter(l => OPEN_STAGES.has(l.stage)).length;
+// Trials this week (a Trial date set on the lead OR a Trial logged in its
+// timeline) and who entered Dropped / Quit this month come from the history
+// tables, not from a lead's updated_at (which any edit or migration bumps).
+async function loadStatsExtra() {
+  if (statsExtra || statsExtraLoading) return;
+  statsExtraLoading = true;
+  const { weekStart, weekEnd, monthPrefix } = statsRange(todayLocal());
+  const since = d => new Date(d + 'T00:00:00').toISOString();
+  try {
+    const [trialActs, dropped] = await Promise.all([
+      SupabaseDB.crmGetTrialActivitiesSince(since(weekStart)),
+      SupabaseDB.crmGetDroppedSince(since(monthPrefix + '-01')),
+    ]);
+    const trialLeadIds = new Set(trialActs
+      .filter(a => { const d = localDateStr(new Date(a.occurred_at)); return d >= weekStart && d <= weekEnd; })
+      .map(a => a.lead_id));
+    const droppedAt = new Map();
+    dropped.forEach(h => {
+      if (localDateStr(new Date(h.changed_at)).slice(0, 7) === monthPrefix) droppedAt.set(h.lead_id, h.changed_at);
+    });
+    statsExtra = { trialLeadIds, droppedAt, ok: true };
+  } catch (err) {
+    statsExtra = { trialLeadIds: new Set(), droppedAt: new Map(), ok: false };
+  }
+  statsExtraLoading = false;
+  if (!document.getElementById('view-dashboard')?.hidden) renderKanbanStats(todayLocal());
+  if (currentView === 'droppedthismonth') renderDroppedThisMonth();
+}
+
+function droppedThisMonthLeads() {
+  if (!statsExtra || !statsExtra.ok) return null;
+  return leads.filter(l => l.stage === 'dropped' && statsExtra.droppedAt.has(l.id));
+}
+
+function renderKanbanStats(today) {
+  const { weekStart, weekEnd, monthPrefix } = statsRange(today);
+  loadStatsExtra();
+
   const needsFollowUp = leads.filter(l => l.needs_follow_up).length;
-  const trials = leads.filter(l => l.trial_date && l.trial_date >= weekStart && l.trial_date <= weekEnd).length;
+  const trials = statsExtra
+    ? leads.filter(l => (l.trial_date && l.trial_date >= weekStart && l.trial_date <= weekEnd) || statsExtra.trialLeadIds.has(l.id)).length
+    : '…';
   const newThisMonth = leads.filter(l => l.created_at && localDateStr(new Date(l.created_at)).slice(0, 7) === monthPrefix).length;
-  const droppedThisMonth = leads.filter(l => l.stage === 'dropped' && l.updated_at && localDateStr(new Date(l.updated_at)).slice(0, 7) === monthPrefix).length;
+  const droppedList = droppedThisMonthLeads();
+  const droppedThisMonth = droppedList ? droppedList.length : '…';
 
   document.getElementById('kb-stats').innerHTML = `
-    <button class="kb-stat" onclick="applyStatFilter('')"><b>${active}</b> active leads</button>
     <button class="kb-stat ${needsFollowUp ? 'warn' : ''}" onclick="applyStatFilter('due')"><b>${needsFollowUp}</b> follow-ups due</button>
     <span class="kb-stat" style="cursor:default"><b>${trials}</b> trials this week</span>
     <button class="kb-stat" onclick="goToView('newthismonth')"><b>${newThisMonth}</b> new this month</button>
-    <button class="kb-stat ${droppedThisMonth ? 'warn' : ''}" onclick="goToView('droppedthismonth')"><b>${droppedThisMonth}</b> dropped this month</button>
+    <button class="kb-stat ${droppedList && droppedList.length ? 'warn' : ''}" onclick="goToView('droppedthismonth')"><b>${droppedThisMonth}</b> dropped this month</button>
     <button class="kb-stat" onclick="showArchivedLeads()"><b>${leads.filter(l => ARCHIVED_STAGES.has(l.stage)).length}</b> archived</button>`;
 }
 
@@ -1532,7 +1574,7 @@ async function changeStage(id, to) {
     await SupabaseDB.crmUpdateLead(id, { stage: to });
     l.stage = to;
     App.showToast(`${leadName(l)} → ${STAGE_BY_KEY[to].label}${ARCHIVED_STAGES.has(to) ? ' (archived)' : ''}`);
-    activitiesAll = null;
+    activitiesAll = null; statsExtra = null;
     renderAll();
     if (currentView === 'lead' && currentLeadId === id) { renderLeadPage(); loadLeadExtras(id); }
   } catch (err) {
@@ -1893,17 +1935,21 @@ function renderDroppedThisMonth() {
   const monthPrefix = today.slice(0, 7);
   const monthLabel = new Date(today + 'T12:00:00').toLocaleString('en-US', { month: 'long', year: 'numeric' });
   document.getElementById('dtm-title').textContent = `Dropped / Quit in ${monthLabel}`;
-  const list = (leads || []).filter(l => l.stage === 'dropped' && l.updated_at && localDateStr(new Date(l.updated_at)).slice(0, 7) === monthPrefix);
   const el = document.getElementById('dtm-body');
+  loadStatsExtra();
+  if (!statsExtra) { el.innerHTML = '<div class="text-secondary text-sm">Loading…</div>'; return; }
+  const list = droppedThisMonthLeads();
+  if (!list) { el.innerHTML = '<div class="fu-empty"><p>Could not load drop dates. Please refresh.</p></div>'; return; }
   if (!list.length) {
     el.innerHTML = `<div class="fu-empty"><div class="fu-empty-icon">✅</div><p>No one dropped this month.</p></div>`;
     return;
   }
-  const sorted = list.slice().sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
+  const dAt = l => statsExtra.droppedAt.get(l.id);
+  const sorted = list.slice().sort((a, b) => new Date(dAt(b)) - new Date(dAt(a)));
   el.innerHTML = `<div class="fu-list">${sorted.map(l => {
     const c = l.contact || {};
     const parentName = [c.full_name, c.last_name].filter(Boolean).join(' ');
-    const droppedDate = l.updated_at ? new Date(l.updated_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+    const droppedDate = new Date(dAt(l)).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
     return `
     <div class="fu-row" onclick="goToView('lead/${l.id}')">
       <div style="font-size:0.78rem;color:var(--text-secondary);text-align:center;min-width:36px;line-height:1.2">${esc(droppedDate.replace(' ', '<br>'))}</div>
@@ -2167,7 +2213,7 @@ async function addActivity() {
     await SupabaseDB.crmAddActivity(id, kind, body, occurredAt);
     const l = findLead(id);
     if (l && ['call', 'email', 'text', 'in_person'].includes(kind)) { l.last_contacted_at = occurredAt; renderList(); }
-    activitiesAll = null;
+    activitiesAll = null; statsExtra = null;
     loadLeadExtras(id);
   } catch (err) {
     App.showToast(err.message, 'error');
@@ -2177,7 +2223,7 @@ async function addActivity() {
 async function removeActivity(actId) {
   try {
     await SupabaseDB.crmDeleteActivity(actId);
-    activitiesAll = null;
+    activitiesAll = null; statsExtra = null;
     loadLeadExtras(currentLeadId);
   } catch (err) {
     App.showToast(err.message, 'error');
@@ -2412,7 +2458,7 @@ async function submitLinkExisting() {
     l.stage = 'member';
     App.closeModal('convert-modal');
     App.showToast(`${leadName(l)} is now a Member (linked, nothing added to DiveDrills)`);
-    activitiesAll = null;
+    activitiesAll = null; statsExtra = null;
     renderAll();
     if (currentView === 'lead' && currentLeadId === id) { detailEdit = false; renderLeadPage(); loadLeadExtras(id); }
   } catch (err) {
@@ -2998,7 +3044,7 @@ async function doSendEmail() {
     });
     App.closeModal('send-email-modal');
     App.showToast('Email sent to ' + r.sent_to);
-    activitiesAll = null;
+    activitiesAll = null; statsExtra = null;
     if (currentLeadId === id) loadLeadExtras(id);
   } catch (err) {
     App.showAlert('se-alert', err.message);

@@ -1490,6 +1490,28 @@ const SupabaseDB = {
       .order('id'));
   },
 
+  // Dashboard tallies: leads that entered Dropped/Quit since a date, and trial
+  // activities logged since a date (both only newer than sinceIso).
+  async crmGetDroppedSince(sinceIso) {
+    return this._crmFetchAll(() => this.db
+      .from('crm_stage_history')
+      .select('lead_id, changed_at')
+      .eq('to_stage', 'dropped')
+      .gte('changed_at', sinceIso)
+      .order('changed_at')
+      .order('id'));
+  },
+
+  async crmGetTrialActivitiesSince(sinceIso) {
+    return this._crmFetchAll(() => this.db
+      .from('crm_activities')
+      .select('lead_id, occurred_at')
+      .eq('kind', 'trial')
+      .gte('occurred_at', sinceIso)
+      .order('occurred_at')
+      .order('id'));
+  },
+
   // Every logged activity across all leads — the Activities tab.
   async crmGetAllActivities() {
     return this._crmFetchAll(() => this.db
