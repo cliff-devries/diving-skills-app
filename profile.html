@@ -38,7 +38,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script>
-<script src="js/supabase.js?v=47"></script>
+<script src="js/supabase.js?v=48"></script>
 <script src="js/auth.js?v=6"></script>
 <script src="js/app.js?v=14"></script>
 
@@ -147,7 +147,9 @@
         <!-- View mode -->
         <div id="view-mode">
           <div class="divider"></div>
-          <button class="btn btn-secondary btn-sm" onclick="toggleEdit(true)">✏️ Edit Name</button>
+          ${user.role === 'diver' || user.role === 'parent'
+            ? '<div class="text-secondary text-sm">To change a name or contact details, ask your coach.</div>'
+            : '<button class="btn btn-secondary btn-sm" onclick="toggleEdit(true)">✏️ Edit Name</button>'}
         </div>
 
         <!-- Edit form -->
@@ -188,12 +190,12 @@
               <div class="list-item-title">Gender</div>
               <div class="list-item-subtitle">${user.gender ? App.escHtml(user.gender) : 'Not set'}</div>
             </div>
-            <select id="gender-select" class="form-select" style="max-width:140px" onchange="updateGender(this.value)">
+            ${user.role === 'diver' || user.role === 'parent' ? '' : `            <select id="gender-select" class="form-select" style="max-width:140px" onchange="updateGender(this.value)">
               <option value="">Not set</option>
               <option value="Male">Male</option>
               <option value="Female">Female</option>
               <option value="Other">Other</option>
-            </select>
+            </select>`}
           </div>
           <div class="list-item">
             <div class="list-item-content">
@@ -231,7 +233,8 @@
       </div>
     `;
 
-    document.getElementById('gender-select').value = user.gender || '';
+    const gSel = document.getElementById('gender-select');
+    if (gSel) gSel.value = user.gender || '';
   }
 
   async function updateGender(gender) {

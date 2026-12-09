@@ -97,7 +97,7 @@ This has caused repeated bugs throughout development.
 | File | Version |
 |------|---------|
 | js/app.js | v=14 |
-| js/supabase.js | v=47 |
+| js/supabase.js | v=48 |
 | js/auth.js | v=6 |
 | js/skills.js | v=5 |
 | js/reports.js | v=12 |
@@ -150,7 +150,7 @@ Upstate Diving's pre-membership pipeline lives in the same Supabase project as D
   write on the CRM row with no DivePractice effect and needs no link (supabase-migration-v58.sql). The convert RPC creates
   the diver exactly like `create_unclaimed_diver` (unclaimed profile + roster row) and copies parent name/email/phone from
   the CRM contact. CRM notes are deliberately NOT copied: `profiles.notes` is readable by the diver and linked parents.
-- After conversion the CRM row keeps a link (`converted_diver_id`) but parent/name edits do not sync — DivePractice owns the diver.
+- The CRM is the ONLY place a diver's name, birthdate, gender, parent name/email/phone, address and health/allergy details are edited (supabase-migration-v93.sql). After conversion the CRM row keeps a link (`converted_diver_id`) and triggers copy lead/contact edits onto the linked `profiles` row, so DiveDrills, DiveManager and Attendance just read it. `update_diver_profile_by_coach` ignores identity fields for a diver with a CRM record (only level, group, coach, start date, nickname change). DiveManager/DiveDrills/Attendance have no add-diver or identity-edit controls; they link to `crm.html#diver/<profile id>`. `crm_adopt_divers` (super user, Data Check tab) creates CRM records for divers that have none. Attendance stores the diver id and reads names live from `profiles`.
 - Access is active coaches/super users only (`crm_is_coach()`); anon has no table or RPC access; hard delete is super-user only.
 - crm.html is the standalone DiveCRM app (own header + hash tabs #dashboard (kanban)/#leads/#services/#activities/#reports,
   plus a full-page lead detail at #lead/<id>; blue `#2196F3` accent) — it does NOT call `App.renderNav()` and is not

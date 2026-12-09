@@ -316,7 +316,7 @@ select.in{color-scheme:dark}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script>
-<script src="js/supabase.js?v=47"></script>
+<script src="js/supabase.js?v=48"></script>
 <script src="js/auth.js?v=6"></script>
 <script>
 /* =====================================================================
@@ -681,7 +681,7 @@ function vRoster(){
   return `<div class="card"><div class="row"><div class="dot" style="background:${g.color};height:30px;border-radius:6px"></div><div class="grow"><b>${esc(g.name)}</b></div>
     <button class="btn sm" data-act="edit-group">Edit class</button></div></div>
     <div class="adder" id="roster-adder"><input class="in search-in" placeholder="＋ Add a diver — type a name…" autocomplete="off"><div class="adder-res"></div></div>
-    <div class="mute" style="padding:2px 4px 8px">Names and details are edited in <a href="manager.html#roster" target="_blank" rel="noopener">DiveManager → Roster</a>.</div>
+    <div class="mute" style="padding:2px 4px 8px">Names and details are edited in <a href="crm.html#leads" target="_blank" rel="noopener">the CRM</a>.</div>
     ${ds.length?ds.map(d=>`<div class="diver"><div class="row"><div class="ava">${esc(initials(d.name))}</div>
       <div class="grow nm" data-act="open-diver" data-id="${d.id}" style="cursor:pointer">${esc(d.name)}</div>
       <button class="btn sm dng" data-act="remove-diver" data-id="${d.id}">Remove</button></div></div>`).join(''):'<div class="empty">No divers yet.</div>'}`;
@@ -721,7 +721,7 @@ function vStudents(){
       <div style="text-align:right;font-size:13px;color:var(--muted)">${st.rate===null?'–':st.rate+'%'}<div style="font-size:11px">30-day</div></div>
     </div></div>`;
   }).join('');
-  return `<a class="dm-note" href="manager.html#roster" target="_blank" rel="noopener"><span class="grow">Diver missing? <b>Add them in DiveManager → Roster ↗</b></span></a><div class="search-wrap"><input id="student-search" class="in search-in" type="search" placeholder="Search students…" autocomplete="off"></div>
+  return `<a class="dm-note" href="crm.html#leads" target="_blank" rel="noopener"><span class="grow">Diver missing? <b>Register them in the CRM ↗</b></span></a><div class="search-wrap"><input id="student-search" class="in search-in" type="search" placeholder="Search students…" autocomplete="off"></div>
     <div class="h2"><span id="student-count">${all.length} active student${all.length===1?'':'s'}</span></div>${rows}`;
 }
 
@@ -1067,7 +1067,7 @@ document.addEventListener('change',async e=>{
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
-console.info('[DiveAttendance] build 2026-12-09b');
+console.info('[DiveAttendance] build 2026-12-09c');
 async function currentToken(force){
   try{
     const c=window.supabaseClient;
@@ -1218,12 +1218,11 @@ function mountAdder(root,{isIn,onAdd}){
     for(const d of S.divers){if(d.active===false&&!d.extId)continue;if(!d.name.toLowerCase().includes(lv))continue;seen.add(d.name.toLowerCase());if(d.extId)seen.add('x:'+d.extId);opts.push({k:'l:'+d.id,name:d.name,inside:isIn(d)})}
     for(const r of dd){if(!r.name.toLowerCase().includes(lv)||seen.has('x:'+r.ext)||seen.has(r.name.toLowerCase()))continue;seen.add(r.name.toLowerCase());opts.push({k:'d:'+r.ext,name:r.name,inside:false,tag:'DiveDrills'})}
     opts.sort((a,b)=>a.inside-b.inside||a.name.localeCompare(b.name));
-    const exact=opts.some(o=>o.name.toLowerCase()===lv);
     let h=opts.slice(0,8).map(o=>o.inside
       ?`<div class="adder-hint">${esc(o.name)} — already in this class</div>`
       :`<button type="button" class="adder-row" data-k="${esc(o.k)}"><span class="grow">${esc(o.name)}</span>${o.tag?`<span class="tag">${o.tag}</span>`:''}<span class="go">Add</span></button>`).join('');
-    if(!exact)h+=`<button type="button" class="adder-row" data-k="n:"><span class="grow">Create new diver “${esc(v)}”</span><span class="go">Add</span></button>`;
-    h+=`<a class="adder-link" href="manager.html#roster" target="_blank" rel="noopener">Diver not listed? <b>Add them in DiveManager → Roster ↗</b></a>`;
+    if(!opts.length)h+=`<div class="adder-hint">No diver named “${esc(v)}” in DiveDrills</div>`;
+    h+=`<a class="adder-link" href="crm.html#leads" target="_blank" rel="noopener">Diver not listed? <b>Register them in the CRM ↗</b></a>`;
     res.innerHTML=h;root.classList.add('open');
   };
   q.addEventListener('input',draw);
@@ -1233,7 +1232,6 @@ function mountAdder(root,{isIn,onAdd}){
     const k=b.dataset.k;let d;
     if(k.startsWith('l:'))d=dvr(k.slice(2));
     else if(k.startsWith('d:')){const r=dd.find(x=>x.ext===k.slice(2));if(!r)return;d=localFor(r.ext,r.name);if(!d){d={id:uid(),name:r.name,groupIds:[],active:true,extId:r.ext,updatedAt:nowISO()};S.divers.push(d)}else if(!d.extId){d.extId=r.ext}}
-    else{const nm=q.value.trim();if(!nm)return;d=localFor('',nm)||(S.divers.push({id:uid(),name:nm,groupIds:[],active:true,extId:'',updatedAt:nowISO()}),S.divers[S.divers.length-1])}
     if(!d||isIn(d))return;
     q.value='';draw();onAdd(d);
   });

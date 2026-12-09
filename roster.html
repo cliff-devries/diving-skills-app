@@ -101,7 +101,7 @@
         <div class="flex gap-2">
           <button class="btn btn-ghost" id="update-aqua-btn" hidden onclick="updateAquaAges()">Update AQUA Ages</button>
           <button class="btn btn-ghost" onclick="openInviteAllModal()">✉️ Invite All Parents</button>
-          <button class="btn btn-primary" onclick="App.openModal('add-diver-modal')">+ Add Diver</button>
+          <a class="btn btn-primary" href="crm.html#leads" target="_blank" rel="noopener" title="New divers are registered in the CRM">+ Add in CRM ↗</a>
         </div>
       </div>
     </div>
@@ -168,85 +168,6 @@
 
 
 <!-- =============================================
-     ADD DIVER MODAL
-============================================= -->
-<div class="modal-overlay" id="add-diver-modal">
-  <div class="modal" style="max-width:520px">
-    <div class="modal-header">
-      <h2 class="modal-title">Add Diver to Roster</h2>
-      <button class="modal-close" onclick="App.closeModal('add-diver-modal')">✕</button>
-    </div>
-    <p class="text-secondary text-sm mb-4">
-      Create a profile for your diver. They can claim it later by signing up and finding their name.
-      An email address is not required at this stage.
-    </p>
-
-    <div class="form-row">
-      <div class="form-group">
-        <label class="form-label">First Name <span style="color:var(--danger)">*</span></label>
-        <input type="text" id="new-first-name" class="form-input" placeholder="Jane" autocomplete="off">
-      </div>
-      <div class="form-group">
-        <label class="form-label">Last Name</label>
-        <input type="text" id="new-last-name" class="form-input" placeholder="Smith" autocomplete="off">
-      </div>
-    </div>
-
-    <div class="form-row">
-      <div class="form-group">
-        <label class="form-label">Gender <span style="color:var(--danger)">*</span></label>
-        <select id="new-gender" class="form-select">
-          <option value="">Select…</option>
-          <option value="Male">Male</option>
-          <option value="Female">Female</option>
-          <option value="Other">Other</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Current Level</label>
-        <select id="new-current-level" class="form-select">
-          <option value="">Select level…</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="form-row">
-      <div class="form-group">
-        <label class="form-label">Date of Birth</label>
-        <input type="date" id="new-dob" class="form-input">
-      </div>
-      <div class="form-group">
-        <label class="form-label">Phone Number</label>
-        <input type="tel" id="new-phone" class="form-input" placeholder="(555) 123-4567">
-      </div>
-    </div>
-
-    <div class="form-group">
-      <label class="form-label">Email (optional)</label>
-      <input type="email" id="new-email" class="form-input" placeholder="diver@example.com">
-    </div>
-
-    <div class="form-group">
-      <label class="form-label">Parent / Guardian Name</label>
-      <input type="text" id="new-parent" class="form-input" placeholder="John Smith">
-    </div>
-
-    <div class="form-group">
-      <label class="form-label">Notes</label>
-      <textarea id="new-notes" class="form-input" rows="2" style="resize:vertical"
-                placeholder="Any notes about this diver…"></textarea>
-    </div>
-
-    <div id="add-diver-alert" class="alert mb-4"></div>
-    <div class="flex gap-3 justify-end">
-      <button class="btn btn-ghost" onclick="App.closeModal('add-diver-modal')">Cancel</button>
-      <button class="btn btn-primary" id="add-diver-btn" onclick="addDiver()">Add to Roster</button>
-    </div>
-  </div>
-</div>
-
-
-<!-- =============================================
      INVITE ALL PARENTS MODAL — inner body is swapped between confirm /
      progress / summary states by JS (renderInviteAllConfirm/Progress/
      Summary) rather than three separate modal elements.
@@ -259,7 +180,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script>
-<script src="js/supabase.js?v=47"></script>
+<script src="js/supabase.js?v=48"></script>
 <script src="js/auth.js?v=6"></script>
 <script src="js/app.js?v=14"></script>
 
@@ -276,14 +197,6 @@
     App.renderNav(user);
     if (user.is_super_user) document.getElementById('update-aqua-btn').hidden = false;
 
-    // Populate add-diver level dropdown (0–12)
-    const levelSel = document.getElementById('new-current-level');
-    for (let n = 0; n <= 12; n++) {
-      const opt = document.createElement('option');
-      opt.value = n;
-      opt.textContent = n === 0 ? 'Level 0 — Beginner' : `Level ${n}`;
-      levelSel.appendChild(opt);
-    }
 
     await loadRoster();
 
@@ -320,8 +233,8 @@
       rosterEl.innerHTML = `
         <div class="empty-state">
           <div class="empty-state-icon">👥</div>
-          <p>Your roster is empty. Add a diver to get started.</p>
-          <button class="btn btn-primary" onclick="App.openModal('add-diver-modal')">+ Add First Diver</button>
+          <p>Your roster is empty. New divers are registered in the CRM.</p>
+          <a class="btn btn-primary" href="crm.html#leads" target="_blank" rel="noopener">+ Add in CRM ↗</a>
         </div>
       `;
       countLabel.textContent = '';
@@ -559,80 +472,6 @@
     `;
   }
 
-  // ---- Add diver ----
-  async function addDiver() {
-    const btn     = document.getElementById('add-diver-btn');
-    const alertEl = document.getElementById('add-diver-alert');
-
-    const firstName    = document.getElementById('new-first-name').value.trim();
-    const lastName     = document.getElementById('new-last-name').value.trim();
-    const gender       = document.getElementById('new-gender').value;
-    const currentLevel = document.getElementById('new-current-level').value;
-    const dob          = document.getElementById('new-dob').value;
-    const phone        = document.getElementById('new-phone').value.trim();
-    const email        = document.getElementById('new-email').value.trim();
-    const parent       = document.getElementById('new-parent').value.trim();
-    const notes        = document.getElementById('new-notes').value.trim();
-
-    alertEl.className = 'alert mb-4';
-
-    if (!firstName) {
-      alertEl.className   = 'alert alert-error visible mb-4';
-      alertEl.textContent = 'First name is required.';
-      document.getElementById('new-first-name').focus();
-      return;
-    }
-
-    if (!gender) {
-      alertEl.className   = 'alert alert-error visible mb-4';
-      alertEl.textContent = 'Gender is required.';
-      document.getElementById('new-gender').focus();
-      return;
-    }
-
-    const fullName = [firstName, lastName].filter(Boolean).join(' ');
-
-    App.setBtnLoading(btn, true);
-    try {
-      await SupabaseDB.createUnclaimedDiver({
-        firstName,
-        lastName:       lastName    || null,
-        email:          email       || null,
-        dateOfBirth:    dob         || null,
-        currentLevel:   currentLevel !== '' ? currentLevel : null,
-        phone:          phone       || null,
-        parentGuardian: parent      || null,
-        notes:          notes       || null,
-        gender,
-      });
-
-      App.closeModal('add-diver-modal');
-      clearAddDiverForm();
-      App.showToast(`${fullName} added to your roster!`);
-      await loadRoster();
-    } catch (err) {
-      alertEl.className   = 'alert alert-error visible mb-4';
-      alertEl.textContent = err.message;
-    } finally {
-      App.setBtnLoading(btn, false);
-    }
-  }
-
-  function clearAddDiverForm() {
-    ['new-first-name','new-last-name','new-dob','new-phone','new-email','new-parent','new-notes'].forEach(id => {
-      document.getElementById(id).value = '';
-    });
-    document.getElementById('new-current-level').value = '';
-    document.getElementById('new-gender').value = '';
-    document.getElementById('add-diver-alert').className = 'alert mb-4';
-  }
-
-  // Close modals on overlay click
-  ['add-diver-modal'].forEach(id => {
-    document.getElementById(id).addEventListener('click', function(e) {
-      if (e.target === this) App.closeModal(id);
-    });
-  });
 </script>
 
 </body>

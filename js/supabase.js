@@ -1038,6 +1038,32 @@ const SupabaseDB = {
     return this._diversCache;
   },
 
+  // ---- CRM is the one place a diver's identity is edited (migration v93) ----
+  async crmAdoptDivers(dryRun) {
+    const { data, error } = await this.db.rpc('crm_adopt_divers', { p_dry_run: !!dryRun });
+    if (error) throw new Error(error.message);
+    return data;
+  },
+
+  async crmPushToDiver(leadId) {
+    const { error } = await this.db.rpc('crm_push_to_diver', { p_lead: leadId });
+    if (error) throw new Error(error.message);
+    this._diversCache = null;
+  },
+
+  async crmPushAllToDivers() {
+    const { data, error } = await this.db.rpc('crm_push_all_to_divers');
+    if (error) throw new Error(error.message);
+    this._diversCache = null;
+    return data;
+  },
+
+  async crmLeadIdForDiver(diverId) {
+    const { data, error } = await this.db.from('crm_leads').select('id').eq('converted_diver_id', diverId).maybeSingle();
+    if (error) throw new Error(error.message);
+    return data ? data.id : null;
+  },
+
   // ---- One record per diver: data check, merge, change log (migration v92) ----
   async diverAudit() {
     const { data, error } = await this.db.rpc('diver_audit');

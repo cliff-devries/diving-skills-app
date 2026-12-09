@@ -1298,7 +1298,7 @@
           <option value="inactive">Inactive</option>
         </select>
         <span id="roster-count" class="roster-count"></span>
-        <button class="dmgr-btn primary" onclick="openAddDiver()">+ Add Diver</button>
+        <a class="dmgr-btn primary" href="crm.html#leads" target="_blank" rel="noopener" title="New divers are registered in the CRM">+ Add in CRM ↗</a>
       </div>
       <div id="roster-list" class="roster-list"></div>
     </div>
@@ -1356,17 +1356,18 @@
       <button class="dmgr-btn" onclick="closeEditDiver()" style="padding:4px 10px;">✕</button>
     </div>
     <div class="dmgr-modal-body" style="overflow-y:auto">
+      <div style="font-size:.82rem;color:var(--muted);background:var(--raised);border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:12px">Name, birthdate and parent details are edited in the CRM. <a id="ed-crm-link" href="crm.html#leads" target="_blank" rel="noopener" style="color:var(--accent)">Open in CRM ↗</a></div>
       <div class="dmgr-form-row">
         <div class="dmgr-field"><label class="dmgr-input" style="display:block;font-size:.75rem;font-weight:600;color:var(--muted);padding:0;background:none;border:none;margin-bottom:4px;">First Name</label>
-          <input type="text" id="ed-first" class="dmgr-input" placeholder="Jane"></div>
+          <input type="text" id="ed-first" disabled class="dmgr-input" placeholder="Jane"></div>
         <div class="dmgr-field"><label class="dmgr-input" style="display:block;font-size:.75rem;font-weight:600;color:var(--muted);padding:0;background:none;border:none;margin-bottom:4px;">Last Name</label>
-          <input type="text" id="ed-last" class="dmgr-input" placeholder="Smith"></div>
+          <input type="text" id="ed-last" disabled class="dmgr-input" placeholder="Smith"></div>
       </div>
       <div class="dmgr-field"><label class="dmgr-input" style="display:block;font-size:.75rem;font-weight:600;color:var(--muted);padding:0;background:none;border:none;margin-bottom:4px;">Nickname</label>
         <input type="text" id="ed-nickname" class="dmgr-input" placeholder="e.g. Abby"></div>
       <div class="dmgr-form-row">
         <div class="dmgr-field"><label class="dmgr-input" style="display:block;font-size:.75rem;font-weight:600;color:var(--muted);padding:0;background:none;border:none;margin-bottom:4px;">Date of Birth</label>
-          <input type="date" id="ed-dob" class="dmgr-input" oninput="edUpdateAqua()"></div>
+          <input type="date" id="ed-dob" disabled class="dmgr-input" oninput="edUpdateAqua()"></div>
         <div class="dmgr-field"><label class="dmgr-input" style="display:block;font-size:.75rem;font-weight:600;color:var(--muted);padding:0;background:none;border:none;margin-bottom:4px;">Current Level</label>
           <select id="ed-level" class="dmgr-input">
             <option value="">— none —</option>
@@ -1396,9 +1397,9 @@
       </div>
       <div class="dmgr-form-row">
         <div class="dmgr-field"><label class="dmgr-input" style="display:block;font-size:.75rem;font-weight:600;color:var(--muted);padding:0;background:none;border:none;margin-bottom:4px;">Parent Email</label>
-          <input type="email" id="ed-parent-email" class="dmgr-input" placeholder="parent@example.com"></div>
+          <input type="email" id="ed-parent-email" disabled class="dmgr-input" placeholder="parent@example.com"></div>
         <div class="dmgr-field"><label class="dmgr-input" style="display:block;font-size:.75rem;font-weight:600;color:var(--muted);padding:0;background:none;border:none;margin-bottom:4px;">Parent Phone</label>
-          <input type="tel" id="ed-parent-phone" class="dmgr-input" placeholder="(555) 123-4567"></div>
+          <input type="tel" id="ed-parent-phone" disabled class="dmgr-input" placeholder="(555) 123-4567"></div>
       </div>
       <div id="ed-alert" style="display:none;color:#ef4444;font-size:.85rem;margin-top:8px;"></div>
     </div>
@@ -1411,7 +1412,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script>
-<script src="js/supabase.js?v=47"></script>
+<script src="js/supabase.js?v=48"></script>
 <script src="js/auth.js?v=6"></script>
 <script>
 /* ── Auth guard ─────────────────────────────────────────── */
@@ -2003,6 +2004,12 @@ function renderDataCheck(a, log) {
     ${chip(n('crm_members_unlinked'), 'CRM members not linked')}
   </div>`;
 
+  h += `<h3 class="dc-h">Divers with no CRM record</h3>
+    <p class="dc-sub">Every diver needs a CRM record, because that is where name, birthdate, parents and health details are edited. This creates one for each diver that has none, copying what DiveDrills has once. Siblings with the same parent email share one family contact.${vtoCanEdit ? '' : ' <b>Only a super user can do this.</b>'}</p>
+    <div class="dc-card"><div class="dc-row"><span class="dc-grow dc-meta" id="dc-adopt-info">Counting…</span>
+      <button class="dmgr-btn primary" id="dc-adopt-btn" ${vtoCanEdit ? '' : 'disabled'} onclick="dcAdopt()">Preview &amp; create…</button>
+      <button class="dmgr-btn" ${vtoCanEdit ? '' : 'disabled'} onclick="dcPushAll()">Copy all CRM details to profiles</button></div></div>`;
+
   h += `<h3 class="dc-h">Duplicate divers in DiveDrills</h3>
     <p class="dc-sub">Same name appears more than once. Pick the profile to keep; everything attached to the other one (roster, parent links, skills, Attendance, CRM) moves to it and the duplicate is deactivated, never deleted.${vtoCanEdit ? '' : ' <b>Only a super user can merge.</b>'}</p>`;
   if (!n('duplicates')) h += '<div class="dc-empty">No duplicate names. ✓</div>';
@@ -2013,7 +2020,7 @@ function renderDataCheck(a, log) {
         <label class="dc-grow"><input type="radio" name="dc-keep-${gi}" value="${escAttr(m.id)}" ${m === g.members[0] ? 'checked' : ''}> <b>Keep</b> &nbsp;${esc(dcName(m))}
           <div class="dc-meta">${esc(m.status)} · born ${esc(dcDate(m.date_of_birth))} · parent ${esc(m.parent_email || '—')} · added ${esc(dcDate(m.created_at))}${m.has_login ? ' · has a login' : ''}</div>
           <div class="dc-meta">${m.roster_rows} roster · ${m.skills_done} skills done · ${m.attendance_links} Attendance link(s)</div></label>
-        <button class="dmgr-btn" onclick="openEditDiver('${escAttr(m.id)}')">Edit</button>
+        <a class="dmgr-btn" href="crm.html#diver/${escAttr(m.id)}" target="_blank" rel="noopener">Open in CRM ↗</a>
       </div>`;
     });
     h += `<div class="dc-row"><span class="dc-grow dc-meta">Choose which to keep, then:</span>
@@ -2034,20 +2041,20 @@ function renderDataCheck(a, log) {
   });
 
   h += `<h3 class="dc-h">Attendance names that differ from DiveDrills</h3>
-    <p class="dc-sub">DiveDrills is the source of truth. "Use DiveDrills name" copies it into Attendance. If DiveDrills is the one that's wrong, press Edit and fix it there.</p>`;
+    <p class="dc-sub">The diver's DiveDrills profile follows the CRM. "Use DiveDrills name" copies it into Attendance. If the name itself is wrong, fix it in the CRM.</p>`;
   if (!n('att_name_differs')) h += '<div class="dc-empty">All linked Attendance names match. ✓</div>';
   (a.att_name_differs || []).forEach(x => {
     h += `<div class="dc-card"><div class="dc-row"><div class="dc-grow">Attendance: <b>${esc(x.att_name)}</b> &nbsp;→&nbsp; DiveDrills: <b>${esc(x.profile_name)}</b></div>
       <button class="dmgr-btn primary" onclick="dcUseName('${escAttr(x.att_id)}')">Use DiveDrills name</button>
-      <button class="dmgr-btn" onclick="openEditDiver('${escAttr(x.profile_id)}')">Edit in DiveDrills</button></div></div>`;
+      <a class="dmgr-btn" href="crm.html#diver/${escAttr(x.profile_id)}" target="_blank" rel="noopener">Open in CRM ↗</a></div></div>`;
   });
 
   h += `<h3 class="dc-h">CRM names that differ from DiveDrills</h3>
-    <p class="dc-sub">The CRM keeps its own copy of a diver's name. Fix the DiveDrills name with Edit; the CRM name is changed on the lead in the CRM. (A later step removes this copy so it can't drift.)</p>`;
+    <p class="dc-sub">The CRM is the master record. "Use CRM name" copies the CRM's name, birthdate and parent details onto the DiveDrills profile. From now on CRM edits update the profile automatically.</p>`;
   if (!n('crm_name_differs')) h += '<div class="dc-empty">All converted CRM names match. ✓</div>';
   (a.crm_name_differs || []).forEach(x => {
     h += `<div class="dc-card"><div class="dc-row"><div class="dc-grow">CRM: <b>${esc(x.crm_name)}</b> &nbsp;→&nbsp; DiveDrills: <b>${esc(x.profile_name)}</b></div>
-      <button class="dmgr-btn" onclick="openEditDiver('${escAttr(x.profile_id)}')">Edit in DiveDrills</button>
+      <button class="dmgr-btn primary" onclick="dcPushCrm('${escAttr(x.lead_id)}')">Use CRM name</button>
       <a class="dmgr-btn" href="crm.html#lead/${escAttr(x.lead_id)}" target="_blank" rel="noopener">Open in CRM ↗</a></div></div>`;
   });
 
@@ -2077,6 +2084,12 @@ function renderDataCheck(a, log) {
   });
   h += '</div>';
   document.getElementById('dc-body').innerHTML = h;
+  if (vtoCanEdit) {
+    SupabaseDB.crmAdoptDivers(true).then(pv => {
+      document.getElementById('dc-adopt-info').textContent = pv.divers ? pv.divers + ' diver(s) have no CRM record.' : 'Every active diver has a CRM record. ✓';
+      if (!pv.divers) document.getElementById('dc-adopt-btn').disabled = true;
+    }).catch(() => { document.getElementById('dc-adopt-info').textContent = 'Could not count — has migration v93 been run?'; });
+  } else document.getElementById('dc-adopt-info').textContent = 'A super user can check this.';
 }
 
 function dcVal(v) {
@@ -2096,6 +2109,29 @@ async function dcRun(fn, okText) {
     if (okText) dcMsg(okText, 'ok');
   } catch (e) { dcMsg(e.message, 'err'); }
   dcBusy = false;
+}
+
+function dcPushCrm(leadId) {
+  dcRun(() => SupabaseDB.crmPushToDiver(leadId), 'DiveDrills profile updated from the CRM.');
+}
+function dcPushAll() {
+  if (!vtoCanEdit) return;
+  if (!confirm('Copy name, birthdate, gender and parent details from every CRM record onto its linked DiveDrills profile? Changes are written to the change log.')) return;
+  dcRun(async () => { dcPushed = await SupabaseDB.crmPushAllToDivers(); }, null).then(() => dcMsg('Updated ' + dcPushed + ' diver profile(s) from the CRM.', 'ok'));
+}
+let dcPushed = 0;
+async function dcAdopt() {
+  if (!vtoCanEdit) return;
+  try {
+    const pv = await SupabaseDB.crmAdoptDivers(true);
+    if (!pv.divers) { dcMsg('Every active diver already has a CRM record.', 'ok'); return; }
+    const msg = 'Create CRM records for ' + pv.divers + ' diver(s)?\n\n' +
+      '  • ' + pv.new_contacts + ' new family contact(s), ' + pv.shared_contacts + ' shared with an existing contact\n' +
+      (pv.skipped_no_name ? '  • ' + pv.skipped_no_name + ' skipped (no first name)\n' : '') +
+      '  • They appear in the CRM as Members, source "DiveDrills"\n  • Names and parent details are copied once; after that the CRM is the master';
+    if (!confirm(msg)) return;
+    await dcRun(() => SupabaseDB.crmAdoptDivers(false), 'Created ' + pv.divers + ' CRM record(s).');
+  } catch (e) { dcMsg(e.message, 'err'); }
 }
 
 function dcLinkAtt(attId, profileId) {
@@ -2204,470 +2240,6 @@ function rosterRowHtml(d) {
   </div>`;
 }
 
-function openAddDiver() {
-  if (!rosterLoaded && !grpLoaded) return;
-  edDiverId = null;
-  document.getElementById('ed-title').textContent = 'Add Diver';
-  document.getElementById('ed-first').value        = '';
-  document.getElementById('ed-last').value         = '';
-  document.getElementById('ed-nickname').value     = '';
-  document.getElementById('ed-dob').value          = '';
-  document.getElementById('ed-level').value        = '';
-  document.getElementById('ed-group').value        = '';
-  document.getElementById('ed-start').value        = '';
-  document.getElementById('ed-parent-email').value = '';
-  document.getElementById('ed-parent-phone').value = '';
-  document.getElementById('ed-alert').style.display = 'none';
-  document.getElementById('ed-aqua').textContent   = '—';
-  const coachSel = document.getElementById('ed-coach');
-  coachSel.innerHTML = '<option value="">— none —</option>';
-  SupabaseDB.getActiveCoaches().then(coaches => {
-    coaches.forEach(c => {
-      const opt = document.createElement('option');
-      opt.value = c.id;
-      opt.textContent = (c.last_name ? c.last_name + ', ' : '') + (c.first_name || c.full_name || '');
-      coachSel.appendChild(opt);
-    });
-  }).catch(() => {});
-  document.getElementById('edit-diver-overlay').style.display = 'flex';
-}
-
-/* ══════════════════════════════════════════════════════════
-   GROUPS TAB
-   ══════════════════════════════════════════════════════════ */
-
-const GROUPS_DEF = [
-  { key: 'Learn to Dive',        icon: '🌊', location: 'RIT' },
-  { key: 'Novice',               icon: '⭐', location: 'RIT' },
-  { key: 'Lessons',              icon: '📚', location: 'RIT' },
-  { key: 'Sparks',               icon: '✨', location: 'RIT',  autoEnroll: true },
-  { key: 'Fire',                 icon: '🔥', location: 'RIT',  autoEnroll: true },
-  { key: 'Blaze',                icon: '🚀', location: 'RIT',  autoEnroll: true },
-  { key: 'Canandaigua LTD',      icon: '🌊', location: 'Canandaigua' },
-  { key: 'Canandaigua Lessons',  icon: '📚', location: 'Canandaigua' },
-];
-
-const GRP_AVATAR_COLORS = {
-  'Learn to Dive':       { bg:'#0d2a3a', fg:'#03A9F4' },
-  'Novice':              { bg:'#2a2a0d', fg:'#F9A825' },
-  'Lessons':             { bg:'#0d2a1a', fg:'#2ecc71' },
-  'Sparks':              { bg:'#2a1a2a', fg:'#9C27B0' },
-  'Fire':                { bg:'#2a1a0d', fg:'#F76900' },
-  'Blaze':               { bg:'#1a0d2a', fg:'#e040fb' },
-  'Canandaigua LTD':     { bg:'#0d2a3a', fg:'#03A9F4' },
-  'Canandaigua Lessons': { bg:'#0d2a1a', fg:'#2ecc71' },
-  '':                    { bg:'#1c2230', fg:'#7d8fa8' },
-};
-
-let grpLoaded = false;
-let grpDivers = [];
-let grpClasses = [];
-let grpActive = null;
-
-async function initGroups() {
-  if (grpLoaded) return;
-  try {
-    await initSupabase();
-    [grpDivers, grpClasses] = await Promise.all([
-      SupabaseDB.getAllDivers(),
-      SupabaseDB.getClasses(),
-    ]);
-    grpLoaded = true;
-    document.getElementById('grp-loading').style.display = 'none';
-    document.getElementById('grp-layout').style.display = '';
-    renderGroupNav();
-    document.getElementById('grp-nav').addEventListener('click', e => {
-      const item = e.target.closest('[data-grp-key]');
-      if (item) selectGroup(item.dataset.grpKey);
-    });
-  } catch(e) {
-    console.error('[Groups] initGroups failed:', e);
-    document.getElementById('grp-loading').innerHTML = '<div style="color:var(--orange)">⚠️ Failed to load groups. Please refresh.</div>';
-  }
-}
-
-function renderGroupNav() {
-  const counts = {};
-  let assigned = 0;
-  grpDivers.forEach(d => {
-    const g = (d.diver_group || '').trim();
-    counts[g] = (counts[g] || 0) + 1;
-    if (g) assigned++;
-  });
-  const unassigned = grpDivers.length - assigned;
-  const ritGroups = GROUPS_DEF.filter(g => g.location === 'RIT');
-  const canGroups = GROUPS_DEF.filter(g => g.location === 'Canandaigua');
-  function navItem(g) {
-    const key = g.key;
-    const count = g._all ? grpDivers.length : g._unassigned ? unassigned : (counts[key] || 0);
-    const isActive = grpActive === key;
-    return `<div class="grp-nav-item${isActive ? ' active' : ''}" data-grp-key="${key.replace(/"/g,'&quot;')}">
-      <span class="grp-nav-icon">${g.icon}</span>
-      <span class="grp-nav-label">${esc(g.label || g.key)}</span>
-      <span class="grp-nav-count">${count}</span>
-    </div>`;
-  }
-  document.getElementById('grp-nav').innerHTML =
-    navItem({ key: '__all__', icon: '👥', label: 'All Divers', location: '', _all: true }) +
-    `<div class="grp-nav-sep"></div>` +
-    `<div class="grp-nav-heading">RIT</div>` +
-    ritGroups.map(navItem).join('') +
-    `<div class="grp-nav-sep"></div>` +
-    `<div class="grp-nav-heading">Canandaigua</div>` +
-    canGroups.map(navItem).join('') +
-    `<div class="grp-nav-sep"></div>` +
-    navItem({ key: '', icon: '❓', label: 'Unassigned', location: '', _unassigned: true });
-}
-
-/* ── Formatting helpers ─────────────────────────────────── */
-function fmtTime(t) {
-  if (!t) return '';
-  const [h, m] = t.split(':').map(Number);
-  const ampm = h >= 12 ? 'PM' : 'AM';
-  const h12 = h % 12 || 12;
-  return m === 0 ? `${h12} ${ampm}` : `${h12}:${String(m).padStart(2,'0')} ${ampm}`;
-}
-function classLabel(cls) {
-  return `${cls.day} ${fmtTime(cls.start_time)}–${fmtTime(cls.end_time)}`;
-}
-
-/* ── All Divers view ────────────────────────────────────── */
-function renderAllDivers(query) {
-  const q = (query || '').toLowerCase().trim();
-  const sorted = grpDivers.slice().sort((a,b) => (a.last_name||'').localeCompare(b.last_name||'') || (a.first_name||'').localeCompare(b.first_name||''));
-  const filtered = q
-    ? sorted.filter(d => [d.first_name,d.last_name,d.nickname,d.diver_group,d.assigned_coach_name].some(v => v && v.toLowerCase().includes(q)))
-    : sorted;
-
-  const countLabel = q
-    ? `${filtered.length} of ${grpDivers.length} diver${grpDivers.length !== 1 ? 's' : ''}`
-    : `${grpDivers.length} diver${grpDivers.length !== 1 ? 's' : ''}`;
-
-  const rows = filtered.length
-    ? filtered.map(d => {
-        const ac = GRP_AVATAR_COLORS[(d.diver_group||'').trim()] || GRP_AVATAR_COLORS[''];
-        return diverRowHtml(d, ac, false);
-      }).join('')
-    : `<div class="grp-empty">No divers match "${esc(query)}".</div>`;
-
-  document.getElementById('grp-panel').innerHTML = `
-    <div class="grp-panel-toolbar">
-      <h2>All Divers</h2>
-      <span class="grp-panel-count" id="all-divers-count">${countLabel}</span>
-    </div>
-    <div class="grp-search-bar">
-      <input class="grp-search-input" id="grp-search" type="search" placeholder="Search by name, group, or coach…"
-        value="${escAttr(query||'')}" oninput="renderAllDivers(this.value)" autocomplete="off">
-    </div>
-    <div id="all-divers-list">${rows}</div>`;
-  if (!query) document.getElementById('grp-search').focus();
-}
-
-/* ── selectGroup: class-section view ───────────────────── */
-function selectGroup(key) {
-  grpActive = key;
-  renderGroupNav();
-
-  if (key === '__all__') {
-    renderAllDivers('');
-    return;
-  }
-
-  const def = GROUPS_DEF.find(g => g.key === key);
-  const label = def ? def.key : 'Unassigned';
-  const autoEnroll = def && def.autoEnroll;
-
-  const divers = key === ''
-    ? grpDivers.filter(d => !d.diver_group || !d.diver_group.trim())
-    : grpDivers.filter(d => (d.diver_group || '').trim() === key);
-
-  const ac = GRP_AVATAR_COLORS[key] || GRP_AVATAR_COLORS[''];
-  const groupClasses = grpClasses.filter(c => c.group_name === key)
-    .sort((a,b) => a.sort_order - b.sort_order || a.start_time.localeCompare(b.start_time));
-
-  const totalCount = divers.length;
-
-  let panelHtml = `<div class="grp-panel-toolbar">
-    <h2>${esc(label)}</h2>
-    <span class="grp-panel-count">${totalCount} diver${totalCount !== 1 ? 's' : ''}</span>
-    <button class="dmgr-btn" onclick="openManageClasses('${escAttr(key)}')">⚙ Manage Classes</button>
-  </div>`;
-
-  if (key === '') {
-    const sorted = divers.slice().sort((a,b) => (a.last_name||'').localeCompare(b.last_name||''));
-    panelHtml += sorted.length
-      ? sorted.map(d => diverRowHtml(d, ac, false)).join('')
-      : `<div class="grp-empty">No unassigned divers.</div>`;
-  } else if (!groupClasses.length) {
-    const sorted = divers.slice().sort((a,b) => (a.last_name||'').localeCompare(b.last_name||''));
-    panelHtml += `<div class="grp-empty" style="margin-bottom:16px;">No classes set up for this group yet. Use <strong>Manage Classes</strong> to add them.</div>`;
-    if (sorted.length) panelHtml += sorted.map(d => diverRowHtml(d, ac, false)).join('');
-  } else {
-    groupClasses.forEach(cls => {
-      const enrolled = autoEnroll
-        ? divers
-        : divers.filter(d => (d.diver_class_ids || []).includes(cls.id));
-      const sorted = enrolled.slice().sort((a,b) => (a.last_name||'').localeCompare(b.last_name||''));
-      panelHtml += `<div class="grp-class-section">
-        <div class="grp-class-heading">
-          <span class="grp-class-title">${esc(classLabel(cls))}</span>
-          <span class="grp-class-loc">${esc(cls.location)}</span>
-          <span class="grp-class-count">${sorted.length} diver${sorted.length !== 1 ? 's' : ''}</span>
-        </div>`;
-      if (sorted.length) {
-        panelHtml += sorted.map(d => diverRowHtml(d, ac, !autoEnroll)).join('');
-      } else {
-        panelHtml += `<div class="grp-empty" style="padding:16px 0 8px;">No divers enrolled in this class.</div>`;
-      }
-      panelHtml += `</div>`;
-    });
-    if (!autoEnroll) {
-      const unenrolledInAny = divers.filter(d => {
-        const ids = d.diver_class_ids || [];
-        return !groupClasses.some(c => ids.includes(c.id));
-      });
-      if (unenrolledInAny.length) {
-        panelHtml += `<div class="grp-class-section">
-          <div class="grp-class-heading"><span class="grp-class-title" style="color:var(--orange);">Not enrolled in any class</span></div>`;
-        panelHtml += unenrolledInAny.sort((a,b) => (a.last_name||'').localeCompare(b.last_name||''))
-          .map(d => diverRowHtml(d, ac, true)).join('');
-        panelHtml += `</div>`;
-      }
-    }
-  }
-
-  document.getElementById('grp-panel').innerHTML = panelHtml;
-}
-
-function grpCalcAge(dob) {
-  if (!dob) return '—';
-  const birth = new Date(dob + 'T00:00:00');
-  const today = new Date();
-  let age = today.getFullYear() - birth.getFullYear();
-  const m = today.getMonth() - birth.getMonth();
-  if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
-  return age;
-}
-function grpFormatDOB(dob) {
-  if (!dob) return '—';
-  const [y, mo, d] = dob.split('-').map(Number);
-  return `${String(mo).padStart(2,'0')}/${String(d).padStart(2,'0')}/${y}`;
-}
-
-function diverRowHtml(d, ac, showEnrollBtn) {
-  const initials = ((d.first_name||'').charAt(0) + (d.last_name||'').charAt(0)).toUpperCase();
-  const displayName = esc(((d.first_name||'') + (d.nickname ? ` "${d.nickname}"` : '') + ' ' + (d.last_name||'')).trim());
-  const age    = grpCalcAge(d.date_of_birth);
-  const dob    = grpFormatDOB(d.date_of_birth);
-  const coach  = d.assigned_coach_name || '—';
-  const aqua   = d.aqua_group || '—';
-  const level  = d.current_level != null ? (d.current_level === 0 ? 'Beginner' : `Level ${d.current_level}`) : '';
-  const statusBadge = d.status !== 'active'
-    ? `<span class="grp-diver-badge status">${d.status === 'pending' ? '⏳ Invited' : 'Unclaimed'}</span>`
-    : '';
-  const enrollBtn = showEnrollBtn
-    ? `<button class="grp-diver-enroll-btn" onclick="event.stopPropagation();openEnrollDiver('${escAttr(d.id)}')">Classes ✎</button>`
-    : '';
-  return `<div class="grp-diver-row" onclick="openEditDiver('${escAttr(d.id)}')">
-    <div class="grp-diver-avatar" style="background:${ac.bg};color:${ac.fg}">${esc(initials)}</div>
-    <div class="grp-diver-info">
-      <div class="grp-diver-name">
-        ${displayName}
-        ${level ? `<span class="grp-diver-badge level">${esc(level)}</span>` : ''}
-        ${statusBadge}
-      </div>
-      <div class="grp-diver-meta-grid">
-        <span class="grp-diver-meta-item"><span class="grp-diver-meta-label">Age</span>${age}</span>
-        <span class="grp-diver-meta-item"><span class="grp-diver-meta-label">DOB</span>${dob}</span>
-        <span class="grp-diver-meta-item"><span class="grp-diver-meta-label">Coach</span>${esc(coach)}</span>
-        <span class="grp-diver-meta-item"><span class="grp-diver-meta-label">AQUA</span>${esc(aqua)}</span>
-      </div>
-    </div>
-    ${enrollBtn}
-  </div>`;
-}
-
-/* ══════════════════════════════════════════════════════════
-   MODAL SYSTEM
-   ══════════════════════════════════════════════════════════ */
-function dmgrOpenModal({ title, body, foot, wide }) {
-  document.getElementById('dmgr-modal-title').textContent = title;
-  document.getElementById('dmgr-modal-body').innerHTML = body;
-  document.getElementById('dmgr-modal-foot').innerHTML = foot || '';
-  document.getElementById('dmgr-modal').classList.toggle('wide', !!wide);
-  document.getElementById('dmgr-overlay').style.display = 'flex';
-}
-function dmgrCloseModal(e) {
-  if (e && e.target !== document.getElementById('dmgr-overlay')) return;
-  document.getElementById('dmgr-overlay').style.display = 'none';
-}
-
-/* ══════════════════════════════════════════════════════════
-   MANAGE CLASSES MODAL
-   ══════════════════════════════════════════════════════════ */
-const DAY_ORDER = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
-
-function openManageClasses(groupKey) {
-  renderManageClassesModal(groupKey);
-}
-
-function renderManageClassesModal(groupKey) {
-  const def = GROUPS_DEF.find(g => g.key === groupKey);
-  const label = def ? def.key : groupKey;
-  const classes = grpClasses.filter(c => c.group_name === groupKey)
-    .sort((a,b) => a.sort_order - b.sort_order || a.start_time.localeCompare(b.start_time));
-
-  const listHtml = classes.length
-    ? classes.map((c,i) => `
-      <div class="dmgr-class-item">
-        <div class="dmgr-class-item-info">
-          <div class="dmgr-class-item-label">${esc(classLabel(c))}</div>
-          <div class="dmgr-class-item-loc">${esc(c.location)}</div>
-        </div>
-        <button class="dmgr-btn" onclick="openEditClass('${escAttr(groupKey)}','${escAttr(c.id)}')">Edit</button>
-        <button class="dmgr-btn danger" onclick="confirmDeleteClass('${escAttr(c.id)}','${escAttr(groupKey)}')">✕</button>
-      </div>`).join('')
-    : `<div style="color:var(--muted);font-size:.88rem;padding:8px 0;">No classes yet.</div>`;
-
-  dmgrOpenModal({
-    title: `Classes — ${label}`,
-    body: `<div class="dmgr-class-list">${listHtml}</div>`,
-    foot: `<button class="dmgr-btn" onclick="dmgrCloseModal({target:document.getElementById('dmgr-overlay')})">Close</button>
-           <button class="dmgr-btn primary" onclick="openAddClass('${escAttr(groupKey)}')">+ Add Class</button>`,
-  });
-}
-
-function openAddClass(groupKey) {
-  openEditClass(groupKey, null);
-}
-
-function openEditClass(groupKey, classId) {
-  const cls = classId ? grpClasses.find(c => c.id === classId) : null;
-  const locations = ['RIT Pool','Dryland','Canandaigua Academy'];
-  const locOptions = locations.map(l => `<option${cls && cls.location === l ? ' selected' : ''}>${esc(l)}</option>`).join('');
-  const dayOptions = DAY_ORDER.map(d => `<option${cls && cls.day === d ? ' selected' : ''}>${esc(d)}</option>`).join('');
-
-  dmgrOpenModal({
-    title: cls ? 'Edit Class' : 'Add Class',
-    body: `
-      <div class="dmgr-field"><label>Day</label>
-        <select class="dmgr-input" id="cls-day">${dayOptions}</select></div>
-      <div class="dmgr-row">
-        <div class="dmgr-field"><label>Start time</label>
-          <input class="dmgr-input" type="time" id="cls-start" value="${cls ? cls.start_time.slice(0,5) : '18:00'}"></div>
-        <div class="dmgr-field"><label>End time</label>
-          <input class="dmgr-input" type="time" id="cls-end" value="${cls ? cls.end_time.slice(0,5) : '19:00'}"></div>
-      </div>
-      <div class="dmgr-field"><label>Location</label>
-        <select class="dmgr-input" id="cls-loc">${locOptions}</select></div>
-    `,
-    foot: `
-      <button class="dmgr-btn" onclick="openManageClasses('${escAttr(groupKey)}')">← Back</button>
-      <button class="dmgr-btn primary" onclick="saveClassForm('${escAttr(groupKey)}','${escAttr(classId||'')}')">Save</button>
-    `,
-  });
-}
-
-async function saveClassForm(groupKey, classId) {
-  const day = document.getElementById('cls-day').value;
-  const start = document.getElementById('cls-start').value;
-  const end   = document.getElementById('cls-end').value;
-  const loc   = document.getElementById('cls-loc').value;
-  if (!day || !start || !end) return;
-  const existing = grpClasses.filter(c => c.group_name === groupKey);
-  const sort_order = classId
-    ? (grpClasses.find(c => c.id === classId) || {}).sort_order || 0
-    : (existing.length ? Math.max(...existing.map(c => c.sort_order)) + 1 : 0);
-  try {
-    const saved = await SupabaseDB.saveClass({
-      id: classId || undefined,
-      group_name: groupKey,
-      day, start_time: start, end_time: end, location: loc, sort_order,
-    });
-    if (classId) {
-      const idx = grpClasses.findIndex(c => c.id === classId);
-      if (idx >= 0) grpClasses[idx] = saved; else grpClasses.push(saved);
-    } else {
-      grpClasses.push(saved);
-    }
-    renderManageClassesModal(groupKey);
-    if (grpActive === groupKey) selectGroup(groupKey);
-  } catch(e) {
-    alert('Could not save class: ' + e.message);
-  }
-}
-
-async function confirmDeleteClass(classId, groupKey) {
-  if (!confirm('Delete this class? Divers enrolled in it will lose this enrollment.')) return;
-  try {
-    await SupabaseDB.deleteClass(classId);
-    grpClasses = grpClasses.filter(c => c.id !== classId);
-    grpDivers.forEach(d => {
-      if (d.diver_class_ids) d.diver_class_ids = d.diver_class_ids.filter(id => id !== classId);
-    });
-    renderManageClassesModal(groupKey);
-    if (grpActive === groupKey) selectGroup(groupKey);
-  } catch(e) {
-    alert('Could not delete class: ' + e.message);
-  }
-}
-
-/* ══════════════════════════════════════════════════════════
-   ENROLL DIVER IN CLASSES
-   ══════════════════════════════════════════════════════════ */
-function openEnrollDiver(diverId) {
-  const d = grpDivers.find(x => x.id === diverId);
-  if (!d) return;
-  const groupKey = (d.diver_group || '').trim();
-  const classes = grpClasses.filter(c => c.group_name === groupKey)
-    .sort((a,b) => a.sort_order - b.sort_order || a.start_time.localeCompare(b.start_time));
-  const enrolled = d.diver_class_ids || [];
-  const name = ((d.first_name||'') + ' ' + (d.last_name||'')).trim();
-
-  const checks = classes.map(c => `
-    <label style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer;">
-      <input type="checkbox" id="enroll-${esc(c.id)}" ${enrolled.includes(c.id) ? 'checked' : ''} style="accent-color:var(--accent);width:16px;height:16px;">
-      <span>
-        <strong>${esc(classLabel(c))}</strong><br>
-        <span style="font-size:.78rem;color:var(--muted);">${esc(c.location)}</span>
-      </span>
-    </label>`).join('');
-
-  dmgrOpenModal({
-    title: `Classes — ${esc(name)}`,
-    body: classes.length
-      ? `<div>${checks}</div>`
-      : `<div style="color:var(--muted);">No classes set up for ${esc(groupKey)} yet.</div>`,
-    foot: `<button class="dmgr-btn" onclick="dmgrCloseModal({target:document.getElementById('dmgr-overlay')})">Cancel</button>
-           <button class="dmgr-btn primary" onclick="saveEnrollment('${escAttr(diverId)}')">Save</button>`,
-  });
-}
-
-async function saveEnrollment(diverId) {
-  const d = grpDivers.find(x => x.id === diverId);
-  if (!d) return;
-  const groupKey = (d.diver_group || '').trim();
-  const classes = grpClasses.filter(c => c.group_name === groupKey);
-  const newIds = classes.filter(c => {
-    const cb = document.getElementById('enroll-' + c.id);
-    return cb && cb.checked;
-  }).map(c => c.id);
-  try {
-    await SupabaseDB.updateDiverClasses(diverId, newIds);
-    d.diver_class_ids = newIds;
-    document.getElementById('dmgr-overlay').style.display = 'none';
-    selectGroup(grpActive);
-  } catch(e) {
-    alert('Could not save enrollment: ' + e.message);
-  }
-}
-
-/* ══════════════════════════════════════════════════════════
-   EDIT DIVER MODAL
-   ══════════════════════════════════════════════════════════ */
-let edDiverId = null;
-let edCoaches = [];
-
 async function openEditDiver(diverId) {
   const d = grpDivers.find(x => x.id === diverId);
   if (!d) return;
@@ -2685,6 +2257,7 @@ async function openEditDiver(diverId) {
   document.getElementById('ed-parent-email').value = d.parent_email  || '';
   document.getElementById('ed-parent-phone').value = d.parent_phone  || '';
   document.getElementById('ed-alert').style.display = 'none';
+  document.getElementById('ed-crm-link').href = 'crm.html#diver/' + encodeURIComponent(diverId);
   edUpdateAqua();
 
   const coachSel = document.getElementById('ed-coach');
@@ -2724,44 +2297,28 @@ async function saveDiverEdit() {
   btn.textContent = 'Saving…';
 
   try {
-    const dob   = document.getElementById('ed-dob').value || null;
+    const cur   = grpDivers.find(x => x.id === edDiverId) || {};
+    const dob   = cur.date_of_birth || null;
     const level = document.getElementById('ed-level').value;
     const aquaGroup = dob ? String(new Date().getFullYear() - new Date(dob + 'T00:00:00').getFullYear()) : null;
     const selectedCoachId = document.getElementById('ed-coach').value;
     const selectedCoach   = edCoaches.find(c => c.id === selectedCoachId);
 
-    if (!edDiverId) {
-      const firstName = document.getElementById('ed-first').value.trim();
-      const lastName  = document.getElementById('ed-last').value.trim();
-      if (!firstName || !lastName) throw new Error('First and last name are required.');
-      await SupabaseDB.createUnclaimedDiver({
-        firstName,
-        lastName,
-        email:        document.getElementById('ed-parent-email').value.trim() || null,
-        dateOfBirth:  dob,
-        currentLevel: level !== '' ? parseInt(level, 10) : null,
-        phone:        document.getElementById('ed-parent-phone').value.trim() || null,
-        parentGuardian: null,
-        notes: null,
-        gender: null,
-      });
-    } else {
-      await SupabaseDB.updateDiverProfileByCoach(edDiverId, {
-        firstName:         document.getElementById('ed-first').value.trim()        || null,
-        lastName:          document.getElementById('ed-last').value.trim()         || null,
-        nickname:          document.getElementById('ed-nickname').value.trim()     || null,
-        dateOfBirth:       dob,
-        currentLevel:      level !== '' ? parseInt(level, 10) : null,
-        diverGroup:        document.getElementById('ed-group').value               || null,
-        assignedCoachName: selectedCoach ? selectedCoach.full_name                 : null,
-        startDate:         document.getElementById('ed-start').value               || null,
-        parentEmail:       document.getElementById('ed-parent-email').value.trim() || null,
-        parentPhone:       document.getElementById('ed-parent-phone').value.trim() || null,
-        aquaGroup,
-      });
-      if (selectedCoachId) {
-        try { await SupabaseDB.reassignDiverCoach(edDiverId, selectedCoachId); } catch(e) { /* non-fatal */ }
-      }
+    await SupabaseDB.updateDiverProfileByCoach(edDiverId, {
+      firstName:         cur.first_name || null,
+      lastName:          cur.last_name  || null,
+      nickname:          document.getElementById('ed-nickname').value.trim()     || null,
+      dateOfBirth:       dob,
+      currentLevel:      level !== '' ? parseInt(level, 10) : null,
+      diverGroup:        document.getElementById('ed-group').value               || null,
+      assignedCoachName: selectedCoach ? selectedCoach.full_name                 : null,
+      startDate:         document.getElementById('ed-start').value               || null,
+      parentEmail:       cur.parent_email || null,
+      parentPhone:       cur.parent_phone || null,
+      aquaGroup,
+    });
+    if (selectedCoachId) {
+      try { await SupabaseDB.reassignDiverCoach(edDiverId, selectedCoachId); } catch(e) { /* non-fatal */ }
     }
 
     SupabaseDB._diversCache = null;
