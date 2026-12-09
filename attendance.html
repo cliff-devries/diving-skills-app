@@ -366,13 +366,23 @@ const initials=n=>n.trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toU
 const rkey=(date,g,d)=>`${date}|${g}|${d}`;
 
 /* ---------- state ---------- */
-function blank(){return{groups:[],divers:[],records:{},sessions:{},
-  sync:{url:'',key:'',token:'',refresh:'',lastPull:'1970-01-01T00:00:00.000Z',lastPush:'1970-01-01T00:00:00.000Z',
-        rosterTable:'profiles',nameCol:'full_name',firstCol:'first_name',lastCol:'last_name',auto:true}}}
-let S=load();
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s){const b=blank();Object.values(s.records||{}).forEach(norm);return{...b,...s,sync:{...b.sync,...s.sync}}}}catch(e){}return blank()}
-let saveT;
-function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Storage full')}},50);scheduleSync()}
+/* Online-first: the server is the only copy. S lives in memory for this page view; nothing is kept in
+   localStorage except (briefly) data an older build left unsent, which is uploaded once and removed. */
+const HIST_DAYS=60;
+function blank(){return{groups:[],divers:[],records:{},sessions:{},loadedFrom:ymd(new Date(Date.now()-HIST_DAYS*864e5)),hist:{},
+  sync:{url:'',key:'',token:'',lastPull:'1970-01-01T00:00:00.000Z',lastPush:'1970-01-01T00:00:00.000Z',
+        rosterTable:'profiles',nameCol:'full_name',firstCol:'first_name',lastCol:'last_name'}}}
+let S=blank();
+function carryOverUnsent(){
+  let old;try{old=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  if(!old)return;
+  const cut=(old.sync&&old.sync.lastPush)||'1970-01-01T00:00:00.000Z',dirty=x=>(x.updatedAt||'')>cut;
+  S.groups=(old.groups||[]).filter(dirty);S.divers=(old.divers||[]).filter(dirty);
+  Object.values(old.records||{}).filter(dirty).forEach(r=>{S.records[r.id]=norm(r)});
+  Object.entries(old.sessions||{}).filter(([,x])=>dirty(x)).forEach(([k,x])=>{S.sessions[k]=x});
+}
+const unsentCount=()=>{const c=S.sync.lastPush,d=x=>(x.updatedAt||'')>c;return S.groups.filter(d).length+S.divers.filter(d).length+Object.values(S.records).filter(d).length+Object.values(S.sessions).filter(d).length};
+const save=()=>scheduleSync();
 let ui={view:'attend',groupId:null,date:today(),diverId:null,attendDate:today(),draft:null,attendView:'week',rep:{type:'daily',from:addDays(today(),-30),to:today(),groupId:'',diverId:''},stack:[]};
 
 /* Supabase session from auth.js — set after initAuth() */
@@ -442,6 +452,7 @@ const NAV_TAB={home:'classes',attend:'attend',roll:'attend',roster:'attend',stud
 const VIEW_LABEL={home:'Attendance',attend:'Attendance',roll:'',roster:'Roster',students:'Students',diver:'',reports:'Report',settings:'Settings'};
 function render(){
   const app=document.getElementById('app'),titlePart=document.getElementById('title-part'),bk=document.getElementById('back');
+  if(!booted){app.innerHTML='<div class="empty"><div style="font-size:48px">🏊</div><p>Loading attendance…</p></div>';updateSyncBadge();return}
   const isTop=['home','attend','reports','students','settings'].includes(ui.view);
   bk.style.display=isTop?'none':'grid';
   document.querySelectorAll('.fab').forEach(f=>f.remove());
@@ -458,6 +469,7 @@ function render(){
   app.innerHTML=h;
   if(ui.view==='home'&&S.groups.length)addFab('+ Class','add-group');
   updateSyncBadge();
+  ensureHistory();
   const tab=NAV_TAB[ui.view]||'classes';
   document.querySelectorAll('#bnav button').forEach(b=>{
     const t=b.dataset.act?.replace('nav-','');
@@ -820,21 +832,12 @@ function vReports(){
 }
 
 function vSettings(){
-  const y=S.sync,connected=!!(y.url&&y.key&&y.token);
-  return `<div class="h2">Supabase sync</div><div class="card">
-    <p class="mute" style="margin-top:0">${connected?'Connected to your DiveDrills Supabase project. Attendance syncs automatically across devices.':'Connect to your DiveDrills Supabase project to sync attendance across devices. Run <b>attendance-supabase.sql</b> in the SQL editor first.'}</p>
-    ${connected?`<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn pri" data-act="s-sync">Sync now</button><button class="btn dng" data-act="s-signout">Disconnect</button></div>`:`<button class="btn pri" data-act="s-connect" style="margin-top:8px">Connect DiveDrills sync</button>`}
-    ${!connected?`<div class="card" style="margin-top:12px;background:var(--surface-raised)">
-      <label class="f" style="margin-top:0">Project URL</label><input class="in" id="s_url" placeholder="https://xxxx.supabase.co" value="${esc(y.url)}">
-      <label class="f">Anon (public) key</label><input class="in" id="s_key" value="${esc(y.key)}">
-      <div class="chk"><input type="checkbox" id="s_auto" ${y.auto?'checked':''}><label for="s_auto">Sync automatically after changes</label></div>
-      <button class="btn pri" style="margin-top:12px" data-act="s-save-creds">Save credentials</button></div>`:
-      `<div class="chk" style="margin-top:12px"><input type="checkbox" id="s_auto" ${y.auto?'checked':''}><label for="s_auto">Sync automatically after changes</label></div>
-       <button class="btn sm" style="margin-top:8px" data-act="s-save-auto">Save preference</button>`}
-    </div>
-  <div class="h2">Data</div><div class="card"><div class="row" style="gap:8px;flex-wrap:wrap">
-    <button class="btn" data-act="backup">⇩ Backup (JSON)</button><button class="btn" data-act="restore">⇡ Restore</button></div>
-    <input type="file" id="restoreFile" accept="application/json" style="display:none"></div>`;
+  const n=unsentCount(),ok=configured();
+  return `<div class="h2">Connection</div><div class="card">
+    <p class="mute" style="margin-top:0">${ok?'Connected. Attendance is saved to the server the moment you tap, and every coach sees the same live data.':'Not connected. Sign out and back in to DiveDrills.'}</p>
+    <p class="mute">${n?`<b style="color:var(--A)">${n} change${n===1?'':'s'} not saved yet</b> — retrying automatically. Keep this page open until it clears.`:'Everything is saved.'}</p>
+    ${lastRefresh?`<p class="mute">Last refreshed ${esc(new Date(lastRefresh).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'}))}.</p>`:''}
+    <button class="btn pri" data-act="s-sync">Refresh now</button></div>`;
 }
 
 /* ---------- actions ---------- */
@@ -915,26 +918,7 @@ const A={
  'rep-csv':()=>exportRepCsv(),
  'rep-print':()=>window.print(),
 
- 's-connect':()=>modal(`<h3>Connect DiveDrills Sync</h3>
-    <p class="mute">Enter your Supabase project credentials. Run <b>attendance-supabase.sql</b> in the SQL editor first.</p>
-    <label class="f">Project URL</label><input class="in" id="s_url" placeholder="https://xxxx.supabase.co" value="${esc(S.sync.url)}">
-    <label class="f">Anon (public) key</label><input class="in" id="s_key" value="${esc(S.sync.key)}">
-    <div class="chk" style="margin-top:8px"><input type="checkbox" id="s_auto" ${S.sync.auto?'checked':''}><label for="s_auto">Sync automatically</label></div>
-    <div class="row" style="margin-top:14px;gap:8px"><button class="btn pri grow" data-act="s-save-creds">Connect</button><button class="btn" data-act="close">Cancel</button></div>`),
- 's-save-creds':()=>{
-   const url=document.getElementById('s_url')?.value.trim().replace(/\/+$/,'');
-   const key=document.getElementById('s_key')?.value.trim();
-   const auto=document.getElementById('s_auto')?.checked??true;
-   if(!url||!key)return toast('URL and key required');
-   Object.assign(S.sync,{url,key,auto});save();closeModal();
-   /* Use the existing Supabase session token from auth.js if available */
-   if(authToken){S.sync.token=authToken;save()}
-   toast('Credentials saved');render();syncNow(true)},
- 's-save-auto':()=>{S.sync.auto=document.getElementById('s_auto')?.checked??true;save();toast('Saved')},
  's-sync':()=>syncNow(true),
- 's-signout':()=>{S.sync.token='';S.sync.refresh='';save();render();toast('Disconnected')},
- 'backup':()=>download(`attendance_backup_${today()}.json`,JSON.stringify(S,null,1),'application/json'),
- 'restore':()=>document.getElementById('restoreFile').click(),
 };
 const val=id=>document.getElementById(id)?.value.trim()||'';
 const DAY_NAMES=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -1056,18 +1040,12 @@ document.addEventListener('change',e=>{
   const el=e.target;if(!el.dataset||!el.dataset.act)return;
   if(['date-set','rep-from','rep-to','rep-group','rep-diver'].includes(el.dataset.act))A[el.dataset.act](el);
 });
-document.addEventListener('change',async e=>{
-  if(e.target.id!=='restoreFile')return;
-  const f=e.target.files[0];if(!f)return;
-  try{const j=JSON.parse(await f.text());if(!j.groups||!j.divers)throw 0;if(!confirm('Replace all local data with this backup?'))return;S={...blank(),...j,sync:{...blank().sync,...j.sync,token:S.sync.token,refresh:S.sync.refresh}};save();ui.stack=[];ui.view='home';render();toast('Restored')}catch(err){toast('Not a valid backup')}
-});
-
 /* =====================================================================
    Supabase REST sync — last-write-wins by updated_at
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
-console.info('[DiveAttendance] build 2026-12-09c');
+console.info('[DiveAttendance] build 2026-12-09d online-first');
 async function currentToken(force){
   try{
     const c=window.supabaseClient;
@@ -1081,7 +1059,7 @@ async function currentToken(force){
 }
 async function syncApi(path,opts={},retried){
   const y=S.sync,token=await currentToken(retried);
-  if(token&&token!==y.token){y.token=token;save()}
+  if(token&&token!==y.token)y.token=token;
   const r=await fetch(y.url+path,{...opts,headers:{apikey:y.key,Authorization:'Bearer '+token,'Content-Type':'application/json',...(opts.headers||{})}});
   if(!r.ok){
     let m=String(r.status),code='';try{const j=await r.json();m=j.message||m;code=j.code||''}catch(e){}
@@ -1099,88 +1077,68 @@ const toRemote={
   att_records:r=>({id:r.id,date:r.date,group_id:r.groupId,diver_id:r.diverId,status:r.status||'',flags:r.flags||[],practice:r.practice||'',note:r.note||'',client_updated_at:r.updatedAt}),
   att_sessions:(s,k)=>{const [date,gid]=k.split('|');return{id:k,date,group_id:gid,note:s.note||'',client_updated_at:s.updatedAt}}
 };
-let syncing=false,syncState='',syncT;
-function dedupeDivers(){
-  const t=nowISO(),groups={};let merged=0;
-  for(const d of S.divers){if(d.active===false)continue;(groups[d.name.trim().toLowerCase()]||=[]).push(d)}
-  for(const list of Object.values(groups)){
-    const buckets=[];
-    for(const d of list.sort((a,b)=>(b.extId?1:0)-(a.extId?1:0)||a.id.localeCompare(b.id))){
-      const home=buckets.find(b=>!d.extId||!b[0].extId||b[0].extId===d.extId);
-      home?home.push(d):buckets.push([d]);
-    }
-    for(const b of buckets){
-      if(b.length<2)continue;
-      const keep=b[0];
-      for(const dupe of b.slice(1)){
-        if(!keep.extId&&dupe.extId)keep.extId=dupe.extId;
-        keep.groupIds=[...new Set([...(keep.groupIds||[]),...(dupe.groupIds||[])])];
-        for(const [k,r] of Object.entries(S.records)){
-          if(r.diverId!==dupe.id)continue;
-          delete S.records[k];
-          const nk=rkey(r.date,r.groupId,keep.id),ex=S.records[nk];
-          if(!ex||(ex.updatedAt||'')<(r.updatedAt||''))S.records[nk]={...r,id:nk,diverId:keep.id,updatedAt:t};
-        }
-        dupe.active=false;dupe.extId='';dupe.groupIds=[];dupe.updatedAt=t;merged++;
-      }
-      keep.updatedAt=t;
-    }
-  }
-  return merged;
-}
-if(dedupeDivers())try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
-function scheduleSync(){if(!S.sync.auto||!configured())return;clearTimeout(syncT);syncT=setTimeout(()=>syncNow(false),3000)}
+let syncing=false,syncState='',syncT,retryMs=0,booted=false,lastRefresh=0,histBusy=false;
+const iso=x=>new Date(x).toISOString(),edited=r=>iso(r.client_updated_at||r.updated_at);
+const mapGroup=g=>{const n={id:g.id,name:g.name,color:g.color,when:g.schedule,archived:g.archived,updatedAt:edited(g)};if(g.start_time!=null)n.startTime=g.start_time;if(g.duration!=null)n.duration=g.duration;if(g.days!=null)n.days=g.days;if(g.info!=null)n.info=g.info;return n};
+const mapDiver=d=>({id:d.id,name:d.name,groupIds:d.group_ids||[],active:d.active,extId:d.ext_id||'',updatedAt:edited(d)});
+const mapRecord=r=>norm({id:r.id,date:r.date,groupId:r.group_id,diverId:r.diver_id,flags:r.flags||[],status:r.status,practice:r.practice||'',note:r.note,updatedAt:edited(r)});
+function scheduleSync(){if(!configured())return;clearTimeout(syncT);syncT=setTimeout(()=>syncNow(false),250)}
+async function pageAll(path){let off=0,all=[];for(;;){const rows=await syncApi(`${path}${path.includes('?')?'&':'?'}limit=1000&offset=${off}`);all=all.concat(rows);if(rows.length<1000)break;off+=1000}return all}
 async function syncNow(manual){
-  if(!configured()){if(manual)toast('Set up sync in Settings first');return}
+  if(!configured()){if(manual)toast('Not connected — sign out and back in');return}
   if(syncing)return;syncing=true;setSync('…');
   try{
     const cutoff=S.sync.lastPush,startedAt=nowISO();
     const changed=(arr,fn)=>arr.filter(x=>(x.updatedAt||'')>cutoff).map(fn);
     const push=async(t,rows)=>{for(let i=0;i<rows.length;i+=500)await syncApi(`/rest/v1/${t}?on_conflict=id`,{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(rows.slice(i,i+500))})};
     await push('att_groups',changed(S.groups,toRemote.att_groups));
-    if(!S.sync.groupDetails){
-      const has=g=>g.startTime||g.duration||g.info||(g.days&&g.days.length);
-      const up=S.groups.filter(has);
-      if(up.length){const t=nowISO();await push('att_groups',up.map(g=>({...toRemote.att_groups(g),client_updated_at:t})))}
-      S.sync.groupDetails=true;
-    }
     await push('att_divers',changed(S.divers,toRemote.att_divers));
     await push('att_records',changed(Object.values(S.records),toRemote.att_records));
-    await push('att_sessions',Object.entries(S.sessions).filter(([,s])=>(s.updatedAt||'')>cutoff).map(([k,s])=>toRemote.att_sessions(s,k)));
+    await push('att_sessions',Object.entries(S.sessions).filter(([,x])=>(x.updatedAt||'')>cutoff).map(([k,x])=>toRemote.att_sessions(x,k)));
     S.sync.lastPush=startedAt;
-    const since=new Date(Date.parse(S.sync.lastPull)-120000).toISOString();let newest=S.sync.lastPull,pulledN=0;
-    const pull=async t=>{let off=0,all=[];for(;;){const rows=await syncApi(`/rest/v1/${t}?updated_at=gt.${encodeURIComponent(since)}&order=updated_at.asc&limit=1000&offset=${off}`);all=all.concat(rows);if(rows.length<1000)break;off+=1000}return all};
-    const iso=x=>new Date(x).toISOString(),edited=r=>iso(r.client_updated_at||r.updated_at);
-    for(const g of await pull('att_groups')){const sv=iso(g.updated_at),u=edited(g);newest=sv>newest?sv:newest;const l=grp(g.id);if(!l||u>(l.updatedAt||'')){pulledN++;const n={id:g.id,name:g.name,color:g.color,when:g.schedule,archived:g.archived,updatedAt:u};if(g.start_time!=null)n.startTime=g.start_time;if(g.duration!=null)n.duration=g.duration;if(g.days!=null)n.days=g.days;if(g.info!=null)n.info=g.info;l?Object.assign(l,n):S.groups.push(n)}}
-    for(const d of await pull('att_divers')){const sv=iso(d.updated_at),u=edited(d);newest=sv>newest?sv:newest;const l=dvr(d.id);if(!l||u>(l.updatedAt||'')){pulledN++;const n={id:d.id,name:d.name,groupIds:d.group_ids||[],active:d.active,extId:d.ext_id||'',updatedAt:u};l?Object.assign(l,n):S.divers.push(n)}}
-    for(const r of await pull('att_records')){const sv=iso(r.updated_at),u=edited(r);newest=sv>newest?sv:newest;const l=S.records[r.id];if(!l||u>(l.updatedAt||'')){pulledN++;S.records[r.id]=norm({id:r.id,date:r.date,groupId:r.group_id,diverId:r.diver_id,flags:r.flags||[],status:r.status,practice:r.practice||'',note:r.note,updatedAt:u})}}
-    for(const s of await pull('att_sessions')){const sv=iso(s.updated_at),u=edited(s);newest=sv>newest?sv:newest;const l=S.sessions[s.id];if(!l||u>(l.updatedAt||'')){pulledN++;S.sessions[s.id]={note:s.note,updatedAt:u}}}
+    const first=S.sync.lastPull.startsWith('1970');
+    const since=new Date(Date.parse(S.sync.lastPull)-120000).toISOString(),upd=`?updated_at=gt.${encodeURIComponent(since)}&order=updated_at.asc`;
+    let newest=S.sync.lastPull,pulledN=0;
+    const take=(rows,get,put)=>{for(const r of rows){const sv=iso(r.updated_at);newest=sv>newest?sv:newest;const l=get(r),u=edited(r);if(!l||u>(l.updatedAt||'')){pulledN++;put(r,l)}}};
+    take(await pageAll('/rest/v1/att_groups'+upd),r=>grp(r.id),(r,l)=>{const n=mapGroup(r);l?Object.assign(l,n):S.groups.push(n)});
+    take(await pageAll('/rest/v1/att_divers'+upd),r=>dvr(r.id),(r,l)=>{const n=mapDiver(r);l?Object.assign(l,n):S.divers.push(n)});
+    take(await pageAll('/rest/v1/att_records'+upd+(first?`&date=gte.${S.loadedFrom}`:'')),r=>S.records[r.id],r=>{S.records[r.id]=mapRecord(r)});
+    take(await pageAll('/rest/v1/att_sessions'+upd),r=>S.sessions[r.id],r=>{S.sessions[r.id]={note:r.note,updatedAt:edited(r)}});
     S.sync.lastPull=newest;
-    let gone=0;
-    try{
-      const ids=await syncApi('/rest/v1/att_divers?select=id&limit=5000');
-      if(Array.isArray(ids)&&ids.length){
-        const have=new Set(ids.map(x=>x.id)),drop=new Set(S.divers.filter(d=>!have.has(d.id)&&(d.updatedAt||'')<=cutoff).map(d=>d.id));
-        if(drop.size){
-          S.divers=S.divers.filter(d=>!drop.has(d.id));
-          for(const k of Object.keys(S.records))if(drop.has(S.records[k].diverId))delete S.records[k];
-          gone=drop.size;
-        }
-      }
-    }catch(e){}
-    let nm=gone;try{await loadDDRoster(true);nm+=applyLiveNames()}catch(e){}
-    const dd=dedupeDivers()+nm;
-    localStorage.setItem(KEY,JSON.stringify(S));setSync('ok');if(manual)toast('Synced');
+    let nm=0;try{await loadDDRoster(true);nm=applyLiveNames()}catch(e){}
+    lastRefresh=Date.now();retryMs=0;setSync('ok');if(manual)toast('Refreshed');
     const typing=document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
-    if(manual||((pulledN||dd)&&!typing))render();
-    if(dd)scheduleSync();
-  }catch(e){setSync('err');toast('Sync failed: '+e.message)}
-  finally{syncing=false}
+    if(manual||((pulledN||nm)&&!typing))render();
+  }catch(e){
+    const firstFail=!retryMs;retryMs=Math.min((retryMs||2000)*2,30000);
+    clearTimeout(syncT);syncT=setTimeout(()=>syncNow(false),retryMs);
+    setSync('err');if(firstFail||manual)toast('Not saved yet: '+e.message+' — retrying');
+  }
+  finally{syncing=false;if(!retryMs&&unsentCount())scheduleSync()}
+}
+async function ensureHistory(){
+  if(histBusy||!booted||!configured())return;
+  let qs,done;
+  if(ui.view==='reports'&&ui.rep.from&&ui.rep.from<S.loadedFrom){const from=ui.rep.from;qs=`date=gte.${from}&date=lt.${S.loadedFrom}`;done=()=>{S.loadedFrom=from}}
+  else if(ui.view==='diver'&&ui.diverId&&!S.hist[ui.diverId]){const id=ui.diverId;qs=`diver_id=eq.${encodeURIComponent(id)}&date=lt.${S.loadedFrom}`;done=()=>{S.hist[id]=1}}
+  else return;
+  histBusy=true;
+  try{for(const r of await pageAll(`/rest/v1/att_records?${qs}&order=date.asc`)){const l=S.records[r.id];if(!l||edited(r)>(l.updatedAt||''))S.records[r.id]=mapRecord(r)}done()}
+  catch(e){histBusy=false;toast('Could not load earlier records: '+e.message);return}
+  histBusy=false;render();
+}
+async function serverDiverByExt(ext){
+  try{
+    const rows=await syncApi(`/rest/v1/att_divers?ext_id=eq.${encodeURIComponent(ext)}&select=*&limit=1`),d=rows&&rows[0];if(!d)return null;
+    const n=mapDiver(d),l=dvr(d.id);if(l){Object.assign(l,n);return l}S.divers.push(n);return n;
+  }catch(e){return null}
 }
 function setSync(s){syncState=s;updateSyncBadge()}
 function updateSyncBadge(){
   const b=document.getElementById('sync');if(!configured()){b.style.display='none';return}
-  b.style.display='';b.className=syncState==='ok'?'ok':syncState==='err'?'err':'';b.textContent=syncState==='ok'?'● synced':syncState==='err'?'● sync error':syncState==='…'?'syncing…':'● connected';
+  const n=unsentCount();b.style.display='';
+  if(n||syncState==='err'){b.className='err';b.textContent=n?`● ${n} not saved — retrying`:'● offline — retrying'}
+  else{b.className=syncState==='…'?'':'ok';b.textContent=syncState==='…'?'saving…':'● live'}
 }
 
 let ddRoster=null,ddRosterAt=0;
@@ -1227,11 +1185,11 @@ function mountAdder(root,{isIn,onAdd}){
   };
   q.addEventListener('input',draw);
   q.addEventListener('keydown',e=>{if(e.key==='Escape'){q.value='';draw()}});
-  res.addEventListener('click',e=>{
+  res.addEventListener('click',async e=>{
     const b=e.target.closest('.adder-row');if(!b)return;
     const k=b.dataset.k;let d;
     if(k.startsWith('l:'))d=dvr(k.slice(2));
-    else if(k.startsWith('d:')){const r=dd.find(x=>x.ext===k.slice(2));if(!r)return;d=localFor(r.ext,r.name);if(!d){d={id:uid(),name:r.name,groupIds:[],active:true,extId:r.ext,updatedAt:nowISO()};S.divers.push(d)}else if(!d.extId){d.extId=r.ext}}
+    else if(k.startsWith('d:')){const r=dd.find(x=>x.ext===k.slice(2));if(!r)return;d=localFor(r.ext,r.name)||await serverDiverByExt(r.ext);if(!d){d={id:uid(),name:r.name,groupIds:[],active:true,extId:r.ext,updatedAt:nowISO()};S.divers.push(d)}else if(!d.extId){d.extId=r.ext}}
     if(!d||isIn(d))return;
     q.value='';draw();onAdd(d);
   });
@@ -1240,12 +1198,12 @@ function mountAdder(root,{isIn,onAdd}){
 /* ---- Public hooks for other DiveDrills apps ---- */
 window.DiveAttendance={
   summary:(date=today())=>activeGroups().map(g=>({groupId:g.id,group:g.name,date,counts:counts(date,g.id),total:groupDivers(g.id).length})),
-  diver:(idOrName)=>{const d=S.divers.find(x=>x.id===idOrName||x.extId===idOrName||x.name.toLowerCase()===String(idOrName).toLowerCase());return d?{diver:d,...diverStats(d.id,'0000-01-01','9999-12-31',null)}:null},
   open:(group,date)=>{const g=S.groups.find(x=>x.id===group||x.name.toLowerCase()===String(group).toLowerCase());if(g){ui.stack=[];ui.date=date||today();ui.view='roll';ui.groupId=g.id;render()}},
   sync:()=>syncNow(true)
 };
 (function(){const q=new URLSearchParams(location.search);if(q.get('group'))setTimeout(()=>window.DiveAttendance.open(q.get('group'),q.get('date')),0)})();
-window.addEventListener('online',()=>scheduleSync());
+window.addEventListener('online',()=>{retryMs=0;syncNow(false)});
+window.addEventListener('beforeunload',e=>{if(unsentCount()){e.preventDefault();e.returnValue=''}});
 
 /* ---- Init: load auth session, then render ---- */
 (async function initAttendance(){
@@ -1254,21 +1212,21 @@ window.addEventListener('online',()=>scheduleSync());
   const profile=await Auth.init(true);
   if(!profile)return; /* Auth.init redirects to login if not signed in */
   if(!Auth.isCoachOrSuper(profile)){window.location.replace('/dashboard.html');return}
-  /* Grab the access token so sync can use it without a separate sign-in */
   try{
     const {data:{session}}=await window.supabaseClient.auth.getSession();
     if(session){
-      authToken=session.access_token;
-      if(!S.sync.url&&typeof CONFIG!=='undefined')S.sync.url=CONFIG.SUPABASE_URL;
-      if(!S.sync.key&&typeof CONFIG!=='undefined')S.sync.key=CONFIG.SUPABASE_ANON_KEY;
-      S.sync.token=authToken;
-      save();
+      S.sync.token=session.access_token;
+      if(typeof CONFIG!=='undefined'){S.sync.url=CONFIG.SUPABASE_URL;S.sync.key=CONFIG.SUPABASE_ANON_KEY}
     }
   }catch(e){}
+  carryOverUnsent();
   render();
-  if(configured())syncNow(false);
+  if(configured())await syncNow(false);
+  booted=true;
+  if(syncState==='ok')try{localStorage.removeItem(KEY)}catch(e){}
+  render();
   const refresh=()=>{if(!document.hidden&&configured()&&!syncing)syncNow(false)};
-  setInterval(refresh,90000);
+  setInterval(refresh,30000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
   window.addEventListener('focus',refresh);
 })();
