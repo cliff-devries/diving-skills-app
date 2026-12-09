@@ -1038,6 +1038,42 @@ const SupabaseDB = {
     return this._diversCache;
   },
 
+  // ---- One record per diver: data check, merge, change log (migration v92) ----
+  async diverAudit() {
+    const { data, error } = await this.db.rpc('diver_audit');
+    if (error) throw new Error(error.message);
+    return data;
+  },
+
+  async mergeDivers(keepId, dropId, dryRun) {
+    const { data, error } = await this.db.rpc('merge_diver_profiles', {
+      p_keep: keepId, p_drop: dropId, p_dry_run: !!dryRun,
+    });
+    if (error) throw new Error(error.message);
+    if (!dryRun) this._diversCache = null;
+    return data;
+  },
+
+  async linkAttDiver(attId, profileId) {
+    const { error } = await this.db.rpc('link_att_diver', { p_att: attId, p_profile: profileId });
+    if (error) throw new Error(error.message);
+  },
+
+  async attUseProfileName(attId) {
+    const { error } = await this.db.rpc('att_use_profile_name', { p_att: attId });
+    if (error) throw new Error(error.message);
+  },
+
+  async getDiverChangeLog(limit) {
+    const { data, error } = await this.db
+      .from('diver_change_log')
+      .select('id, at, diver_id, diver_name, action, changed_by_name, changes')
+      .order('at', { ascending: false })
+      .limit(limit || 60);
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  },
+
   // Level completion records for a diver, keyed by level number.
   async getLevelCompletions(diverId) {
     const { data, error } = await this.db

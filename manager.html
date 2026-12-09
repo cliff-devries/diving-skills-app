@@ -836,6 +836,28 @@
     select.dmgr-input option { background: var(--raised); }
     .dmgr-row { display: flex; gap: 10px; }
     .dmgr-row .dmgr-field { flex: 1; }
+    /* Data Check tab */
+    .dc-wrap { max-width: 980px; margin: 0 auto; padding: 22px 24px 60px; }
+    .dc-intro { color: var(--muted); font-size: .88rem; margin: 0 0 18px; line-height: 1.5; }
+    .dc-sum { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 22px; }
+    .dc-chip { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; min-width: 130px; }
+    .dc-chip b { display: block; font-size: 1.35rem; }
+    .dc-chip span { color: var(--muted); font-size: .78rem; }
+    .dc-chip.warn b { color: var(--orange); }
+    .dc-chip.ok b { color: #43A047; }
+    .dc-h { font-size: 1rem; margin: 26px 0 4px; }
+    .dc-sub { color: var(--muted); font-size: .82rem; margin: 0 0 10px; }
+    .dc-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
+    .dc-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 0; }
+    .dc-row + .dc-row { border-top: 1px solid var(--border); }
+    .dc-grow { flex: 1; min-width: 160px; }
+    .dc-meta { color: var(--muted); font-size: .78rem; }
+    .dc-empty { color: var(--muted); font-size: .88rem; padding: 10px 0; }
+    .dc-msg { padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; font-size: .86rem; display: none; }
+    .dc-msg.ok { display: block; background: color-mix(in srgb, #43A047 14%, transparent); border: 1px solid #43A047; }
+    .dc-msg.err { display: block; background: color-mix(in srgb, var(--orange) 14%, transparent); border: 1px solid var(--orange); }
+    .dc-log { font-size: .82rem; }
+    .dc-log .when { color: var(--muted); white-space: nowrap; }
     .dmgr-btn { padding: 8px 16px; border-radius: 7px; border: 1px solid var(--border); background: var(--raised); color: var(--text); font-size: 0.85rem; font-weight: 600; cursor: pointer; }
     .dmgr-btn:hover { border-color: var(--accent); }
     .dmgr-btn.primary { background: var(--accent); border-color: var(--accent); color: #000; }
@@ -910,6 +932,7 @@
     <a href="#roster">Roster</a>
     <a href="#coaches">Coaches</a>
     <a href="#groups">Groups</a>
+    <a href="#datacheck">Data Check</a>
   </nav>
 </header>
 
@@ -1281,6 +1304,16 @@
     </div>
   </div>
 
+  <!-- DATA CHECK -->
+  <div class="tab-panel" id="tab-datacheck">
+    <div class="dc-wrap">
+      <p class="dc-intro">One record per diver. This page compares the DiveDrills diver list with Attendance and the CRM and lists anything that doesn't line up. Nothing changes until you press a button. Every change is written to the change log at the bottom.</p>
+      <div id="dc-msg" class="dc-msg"></div>
+      <div id="dc-loading" class="dmgr-loading"><div class="spin"></div> Checking diver data…</div>
+      <div id="dc-body" style="display:none"></div>
+    </div>
+  </div>
+
   <!-- COACHES -->
   <div class="tab-panel" id="tab-coaches">
     <div class="coming-soon">
@@ -1378,7 +1411,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script>
-<script src="js/supabase.js?v=46"></script>
+<script src="js/supabase.js?v=47"></script>
 <script src="js/auth.js?v=6"></script>
 <script>
 /* ── Auth guard ─────────────────────────────────────────── */
@@ -1908,7 +1941,7 @@ function renderIssues() {
 }
 
 /* ── Hash-based tab routing ─────────────────────────────── */
-const TABS = ['vision','traction','org-chart','processes','insights','assessments','roster','coaches','groups'];
+const TABS = ['vision','traction','org-chart','processes','insights','assessments','roster','coaches','groups','datacheck'];
 
 function showTab(hash) {
   const id = (hash || '').replace(/^#/, '') || 'vision';
@@ -1923,9 +1956,175 @@ function showTab(hash) {
   if (active === 'processes') initProcesses();
   if (active === 'roster') initRoster();
   if (active === 'groups') initGroups();
+  if (active === 'datacheck') initDataCheck();
 }
 
 window.addEventListener('hashchange', () => showTab(location.hash));
+
+/* ══════════════════════════════════════════════════════════
+   DATA CHECK TAB  (duplicates, Attendance/CRM name drift, change log)
+   ══════════════════════════════════════════════════════════ */
+let dcBusy = false;
+
+function dcMsg(text, kind) {
+  const el = document.getElementById('dc-msg');
+  el.textContent = text || '';
+  el.className = 'dc-msg' + (text ? ' ' + kind : '');
+  if (text) el.scrollIntoView({ block: 'nearest' });
+}
+
+async function initDataCheck() {
+  document.getElementById('dc-loading').style.display = 'flex';
+  document.getElementById('dc-body').style.display = 'none';
+  try {
+    const [audit, log] = await Promise.all([SupabaseDB.diverAudit(), SupabaseDB.getDiverChangeLog(60)]);
+    renderDataCheck(audit, log);
+  } catch (e) {
+    document.getElementById('dc-loading').style.display = 'none';
+    dcMsg('Could not load the data check: ' + e.message + (/diver_audit|schema cache/i.test(e.message) ? ' — has migration v92 been run?' : ''), 'err');
+    return;
+  }
+  document.getElementById('dc-loading').style.display = 'none';
+  document.getElementById('dc-body').style.display = 'block';
+}
+
+function dcName(d) { return ((d.first_name || '') + ' ' + (d.last_name || '')).trim() || '(no name)'; }
+function dcDate(s) { return s ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(s) ? s + 'T12:00:00' : s).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '—'; }
+
+function renderDataCheck(a, log) {
+  const n = k => (a[k] || []).length;
+  const chip = (num, label) => `<div class="dc-chip ${num ? 'warn' : 'ok'}"><b>${num}</b><span>${label}</span></div>`;
+  let h = `<div class="dc-sum">
+    <div class="dc-chip"><b>${a.diver_count}</b><span>active divers in DiveDrills</span></div>
+    ${chip(n('duplicates'), 'duplicate names in DiveDrills')}
+    ${chip(n('att_unlinked'), 'Attendance divers not linked')}
+    ${chip(n('att_name_differs'), 'Attendance names that differ')}
+    ${chip(n('crm_name_differs'), 'CRM names that differ')}
+    ${chip(n('crm_members_unlinked'), 'CRM members not linked')}
+  </div>`;
+
+  h += `<h3 class="dc-h">Duplicate divers in DiveDrills</h3>
+    <p class="dc-sub">Same name appears more than once. Pick the profile to keep; everything attached to the other one (roster, parent links, skills, Attendance, CRM) moves to it and the duplicate is deactivated, never deleted.${vtoCanEdit ? '' : ' <b>Only a super user can merge.</b>'}</p>`;
+  if (!n('duplicates')) h += '<div class="dc-empty">No duplicate names. ✓</div>';
+  (a.duplicates || []).forEach((g, gi) => {
+    h += `<div class="dc-card"><div style="font-weight:600;margin-bottom:4px">${esc(g.members[0] ? dcName(g.members[0]) : g.name)}</div>`;
+    g.members.forEach(m => {
+      h += `<div class="dc-row">
+        <label class="dc-grow"><input type="radio" name="dc-keep-${gi}" value="${escAttr(m.id)}" ${m === g.members[0] ? 'checked' : ''}> <b>Keep</b> &nbsp;${esc(dcName(m))}
+          <div class="dc-meta">${esc(m.status)} · born ${esc(dcDate(m.date_of_birth))} · parent ${esc(m.parent_email || '—')} · added ${esc(dcDate(m.created_at))}${m.has_login ? ' · has a login' : ''}</div>
+          <div class="dc-meta">${m.roster_rows} roster · ${m.skills_done} skills done · ${m.attendance_links} Attendance link(s)</div></label>
+        <button class="dmgr-btn" onclick="openEditDiver('${escAttr(m.id)}')">Edit</button>
+      </div>`;
+    });
+    h += `<div class="dc-row"><span class="dc-grow dc-meta">Choose which to keep, then:</span>
+      <button class="dmgr-btn primary" ${vtoCanEdit ? '' : 'disabled title="Super user only"'} onclick="dcMerge(${gi})">Preview merge…</button></div></div>`;
+  });
+
+  h += `<h3 class="dc-h">Attendance divers not linked to a DiveDrills profile</h3>
+    <p class="dc-sub">These Attendance names have no link to the DiveDrills diver list, so a name change there can't reach them. Link each to the right profile. If there is no match, add the diver in the Roster tab first.</p>`;
+  if (!n('att_unlinked')) h += '<div class="dc-empty">Every Attendance diver is linked. ✓</div>';
+  (a.att_unlinked || []).forEach(x => {
+    h += `<div class="dc-card"><div class="dc-row"><div class="dc-grow"><b>${esc(x.att_name)}</b> <span class="dc-meta">in Attendance</span></div></div>`;
+    if (!x.suggestions.length) h += '<div class="dc-row dc-meta">No DiveDrills diver with that name.</div>';
+    x.suggestions.forEach(s => {
+      h += `<div class="dc-row"><div class="dc-grow">Looks like <b>${esc(s.name)}</b></div>
+        <button class="dmgr-btn primary" onclick="dcLinkAtt('${escAttr(x.att_id)}','${escAttr(s.id)}')">Link</button></div>`;
+    });
+    h += '</div>';
+  });
+
+  h += `<h3 class="dc-h">Attendance names that differ from DiveDrills</h3>
+    <p class="dc-sub">DiveDrills is the source of truth. "Use DiveDrills name" copies it into Attendance. If DiveDrills is the one that's wrong, press Edit and fix it there.</p>`;
+  if (!n('att_name_differs')) h += '<div class="dc-empty">All linked Attendance names match. ✓</div>';
+  (a.att_name_differs || []).forEach(x => {
+    h += `<div class="dc-card"><div class="dc-row"><div class="dc-grow">Attendance: <b>${esc(x.att_name)}</b> &nbsp;→&nbsp; DiveDrills: <b>${esc(x.profile_name)}</b></div>
+      <button class="dmgr-btn primary" onclick="dcUseName('${escAttr(x.att_id)}')">Use DiveDrills name</button>
+      <button class="dmgr-btn" onclick="openEditDiver('${escAttr(x.profile_id)}')">Edit in DiveDrills</button></div></div>`;
+  });
+
+  h += `<h3 class="dc-h">CRM names that differ from DiveDrills</h3>
+    <p class="dc-sub">The CRM keeps its own copy of a diver's name. Fix the DiveDrills name with Edit; the CRM name is changed on the lead in the CRM. (A later step removes this copy so it can't drift.)</p>`;
+  if (!n('crm_name_differs')) h += '<div class="dc-empty">All converted CRM names match. ✓</div>';
+  (a.crm_name_differs || []).forEach(x => {
+    h += `<div class="dc-card"><div class="dc-row"><div class="dc-grow">CRM: <b>${esc(x.crm_name)}</b> &nbsp;→&nbsp; DiveDrills: <b>${esc(x.profile_name)}</b></div>
+      <button class="dmgr-btn" onclick="openEditDiver('${escAttr(x.profile_id)}')">Edit in DiveDrills</button>
+      <a class="dmgr-btn" href="crm.html#lead/${escAttr(x.lead_id)}" target="_blank" rel="noopener">Open in CRM ↗</a></div></div>`;
+  });
+
+  h += `<h3 class="dc-h">CRM members not linked to a DiveDrills diver</h3>
+    <p class="dc-sub">Marked Member in the CRM, but not connected to any DiveDrills profile. Link them from the CRM lead page ("Convert to Diver" creates the profile, or the link button connects an existing one).</p>`;
+  if (!n('crm_members_unlinked')) h += '<div class="dc-empty">All CRM members are linked. ✓</div>';
+  (a.crm_members_unlinked || []).forEach(x => {
+    const sug = x.suggestions.length ? ` — DiveDrills has <b>${esc(x.suggestions[0].name)}</b>` : ' — no DiveDrills diver with that name';
+    h += `<div class="dc-card"><div class="dc-row"><div class="dc-grow"><b>${esc(x.crm_name)}</b>${sug}</div>
+      <a class="dmgr-btn" href="crm.html#lead/${escAttr(x.lead_id)}" target="_blank" rel="noopener">Open in CRM ↗</a></div></div>`;
+  });
+
+  h += `<h3 class="dc-h">Recent changes</h3><p class="dc-sub">Last ${log.length} changes to diver profiles: who, when, what.</p><div class="dc-card dc-log">`;
+  if (!log.length) h += '<div class="dc-empty">Nothing logged yet.</div>';
+  log.forEach(r => {
+    let what = '';
+    if (r.action === 'merge') {
+      what = 'merged <b>' + esc((r.changes.merged_from || {}).name || 'a duplicate') + '</b> into this diver';
+    } else if (r.action === 'create') {
+      what = 'profile created';
+    } else {
+      what = Object.entries(r.changes).filter(([k]) => k !== 'moved').map(([k, v]) =>
+        `${esc(k.replace(/_/g, ' '))}: ${esc(dcVal(v.old))} → ${esc(dcVal(v.new))}`).join('; ');
+    }
+    h += `<div class="dc-row"><span class="when">${esc(new Date(r.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}</span>
+      <div class="dc-grow"><b>${esc(r.diver_name || '')}</b> — ${what} <span class="dc-meta">by ${esc(r.changed_by_name || 'system')}</span></div></div>`;
+  });
+  h += '</div>';
+  document.getElementById('dc-body').innerHTML = h;
+}
+
+function dcVal(v) {
+  if (v === null || v === undefined || v === '') return '—';
+  if (Array.isArray(v)) return v.join(', ') || '—';
+  return String(v);
+}
+
+async function dcRun(fn, okText) {
+  if (dcBusy) return;
+  dcBusy = true; dcMsg('');
+  try {
+    await fn();
+    grpLoaded = false; rosterLoaded = false;
+    if (okText) dcMsg(okText, 'ok');
+    await initDataCheck();
+    if (okText) dcMsg(okText, 'ok');
+  } catch (e) { dcMsg(e.message, 'err'); }
+  dcBusy = false;
+}
+
+function dcLinkAtt(attId, profileId) {
+  dcRun(() => SupabaseDB.linkAttDiver(attId, profileId), 'Linked. Attendance phones pick this up within a minute or two.');
+}
+function dcUseName(attId) {
+  dcRun(() => SupabaseDB.attUseProfileName(attId), 'Attendance name updated.');
+}
+
+let dcLastAudit = null;
+async function dcMerge(gi) {
+  if (!vtoCanEdit) return;
+  const g = (document.querySelectorAll('#dc-body .dc-card'));
+  const radios = document.querySelectorAll(`input[name="dc-keep-${gi}"]`);
+  const keep = [...radios].find(r => r.checked)?.value;
+  const drops = [...radios].map(r => r.value).filter(v => v !== keep);
+  if (!keep || drops.length !== 1) { dcMsg('Merging works two at a time. Merge one pair, then the next.', 'err'); return; }
+  dcMsg('');
+  try {
+    const pv = await SupabaseDB.mergeDivers(keep, drops[0], true);
+    const lines = Object.entries(pv.moved || {}).map(([k, v]) => `  • ${k.replace(/\..*/, '')}: ${v} moved`);
+    Object.entries(pv.duplicates_removed || {}).forEach(([k, v]) => lines.push(`  • ${k.replace(/\..*/, '')}: ${v} duplicate entr${v === 1 ? 'y' : 'ies'} dropped (the kept profile's own is used)`));
+    const msg = 'Merge these two profiles?\n\nEverything attached to the duplicate moves to the profile you chose to keep:\n' +
+      (lines.join('\n') || '  • nothing else is attached') +
+      '\n\nThe duplicate is deactivated (not deleted) and this is written to the change log.';
+    if (!confirm(msg)) return;
+    await dcRun(() => SupabaseDB.mergeDivers(keep, drops[0], false), 'Merged. The duplicate is deactivated.');
+  } catch (e) { dcMsg(e.message, 'err'); }
+}
 
 /* ══════════════════════════════════════════════════════════
    ROSTER TAB
