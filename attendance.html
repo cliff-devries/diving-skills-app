@@ -383,7 +383,7 @@ const activeGroups=()=>S.groups.filter(g=>!g.archived).sort((a,b)=>(a.name||'').
 const lastFirst=n=>{const p=(n||'').trim().split(/\s+/);return p.length>1?p[p.length-1]+' '+p.slice(0,-1).join(' '):p[0]||''};
 const sortKey=d=>d.last?d.last+' '+(d.first||''):lastFirst(d.name);
 const byLast=(a,b)=>sortKey(a).localeCompare(sortKey(b),undefined,{sensitivity:'base'});
-const groupDivers=gid=>S.divers.filter(d=>d.active!==false&&d.groupIds.includes(gid)).sort((a,b)=>a.name.localeCompare(b.name));
+const groupDivers=gid=>S.divers.filter(d=>d.active!==false&&d.groupIds.includes(gid)).sort(byLast);
 const grp=id=>S.groups.find(g=>g.id===id);
 const dvr=id=>S.divers.find(d=>d.id===id);
 const rec=(date,g,d)=>S.records[rkey(date,g,d)];
@@ -422,7 +422,7 @@ function toast(msg){let t=document.getElementById('toast');if(!t){t=document.cre
 const hasMark=r=>!!(r&&(r.status||r.practice||r.note||(r.flags&&r.flags.length)));
 function classDivers(date,gid,get){
   const enrolled=groupDivers(gid),ids=new Set(enrolled.map(d=>d.id));
-  const extra=S.divers.filter(d=>!ids.has(d.id)&&hasMark(get(d.id))).sort((a,b)=>a.name.localeCompare(b.name));
+  const extra=S.divers.filter(d=>!ids.has(d.id)&&hasMark(get(d.id))).sort(byLast);
   return enrolled.map(d=>({d,makeup:false})).concat(extra.map(d=>({d,makeup:true})));
 }
 function countList(list,get){const c={...zeroC(),none:0};for(const {d} of list){const r=get(d.id);if(r&&r.status)tally(c,r);else c.none++}return c}
@@ -681,9 +681,9 @@ function vRoster(){
   return `<div class="card"><div class="row"><div class="dot" style="background:${g.color};height:30px;border-radius:6px"></div><div class="grow"><b>${esc(g.name)}</b></div>
     <button class="btn sm" data-act="edit-group">Edit class</button></div></div>
     <div class="adder" id="roster-adder"><input class="in search-in" placeholder="＋ Add a diver — type a name…" autocomplete="off"><div class="adder-res"></div></div>
+    <div class="mute" style="padding:2px 4px 8px">Names and details are edited in <a href="manager.html#roster" target="_blank" rel="noopener">DiveManager → Roster</a>.</div>
     ${ds.length?ds.map(d=>`<div class="diver"><div class="row"><div class="ava">${esc(initials(d.name))}</div>
       <div class="grow nm" data-act="open-diver" data-id="${d.id}" style="cursor:pointer">${esc(d.name)}</div>
-      <button class="btn sm" data-act="rename-diver" data-id="${d.id}">Edit</button>
       <button class="btn sm dng" data-act="remove-diver" data-id="${d.id}">Remove</button></div></div>`).join(''):'<div class="empty">No divers yet.</div>'}`;
 }
 
@@ -761,7 +761,7 @@ function vRepDaily(){
 
 function vRepStudent(){
   const {from,to,diverId}=ui.rep;
-  const divs=S.divers.filter(d=>d.active!==false).sort((a,b)=>a.name.localeCompare(b.name));
+  const divs=S.divers.filter(d=>d.active!==false).sort(byLast);
   const selName=diverId?dvr(diverId)?.name||'':'';
   let picker=`<div class="card noprint" style="margin-bottom:10px">
     <div class="search-wrap" style="padding:0"><input id="rep-student-search" class="in search-in" type="search" placeholder="Search students…" autocomplete="off" value="${esc(selName)}"></div>
@@ -782,7 +782,7 @@ function vRepClass(){
   let picker=`<div class="card noprint"><label class="f" style="margin-top:0">Class</label><select class="in" data-act="rep-group">
     <option value="">All classes combined</option>${gs.map(g=>`<option value="${g.id}"${g.id===groupId?' selected':''}>${esc(g.name)}</option>`).join('')}</select></div>`;
   const divs=S.divers.filter(d=>d.active!==false&&(!groupId||d.groupIds.includes(groupId)));
-  const rows=divs.map(d=>({d,...diverStats(d.id,from,to,groupId||null)})).sort((a,b)=>a.d.name.localeCompare(b.d.name));
+  const rows=divs.map(d=>({d,...diverStats(d.id,from,to,groupId||null)})).sort((a,b)=>byLast(a.d,b.d));
   const sessions=new Set(Object.values(S.records).filter(r=>r.status&&r.date>=from&&r.date<=to&&(!groupId||r.groupId===groupId)).map(r=>r.date+'|'+r.groupId)).size;
   if(!rows.length)return picker+`<div class="empty">No data for this range.</div>`;
   return picker+`<div class="mute" style="margin:0 2px 8px">${sessions} session${sessions===1?'':'s'} · Rate = (P+L)÷(P+L+A)</div>
@@ -808,7 +808,7 @@ function exportRepCsv(){
   }else{
     const divs=S.divers.filter(d=>d.active!==false&&(!groupId||d.groupIds.includes(groupId)));
     lines=[['Diver','Present','Absent','Late','Medical','Excused','Rate %']];
-    divs.map(d=>({d,...diverStats(d.id,from,to,groupId||null)})).sort((a,b)=>a.d.name.localeCompare(b.d.name)).forEach(r=>lines.push([r.d.name,r.c.P,r.c.A,r.c.L,r.c.M,r.c.E,r.rate??'']));
+    divs.map(d=>({d,...diverStats(d.id,from,to,groupId||null)})).sort((a,b)=>byLast(a.d,b.d)).forEach(r=>lines.push([r.d.name,r.c.P,r.c.A,r.c.L,r.c.M,r.c.E,r.rate??'']));
     name=`class_${groupId?grp(groupId)?.name:'all'}_${from}_${to}`;
   }
   download(`attendance_${name}.csv`,lines.map(l=>l.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n'),'text/csv');
@@ -904,7 +904,6 @@ const A={
    save();closeModal();if(!id){ui.stack=[];ui.view='home'}render()},
  'group-archive':el=>{if(!confirm('Archive this class? History is kept.'))return;const g=grp(el.dataset.id);g.archived=true;g.updatedAt=nowISO();save();closeModal();ui.stack=[];ui.view='home';render()},
 
- 'rename-diver':el=>{const d=dvr(el.dataset.id);if(d.extId){alert('This diver is linked to DiveDrills, so the name is edited there: DiveManager → Roster → Edit. It updates here automatically.');return}const nm=prompt('Diver name',d.name);if(nm&&nm.trim()){d.name=nm.trim();d.updatedAt=nowISO();save();render()}},
  'remove-diver':el=>{const d=dvr(el.dataset.id);if(!confirm(`Remove ${d.name} from this class? Past attendance is kept.`))return;d.groupIds=d.groupIds.filter(g=>g!==ui.groupId);if(!d.groupIds.length)d.active=false;d.updatedAt=nowISO();save();render()},
 
  'rep-type':el=>{ui.rep.type=el.dataset.rtype;render()},
@@ -985,7 +984,7 @@ function rollMore(did){
 }
 function groupForm(g){
   const selDays=g?.days||[];
-  const allDivers=S.divers.filter(d=>d.active!==false).sort((a,b)=>a.name.localeCompare(b.name));
+  const allDivers=S.divers.filter(d=>d.active!==false).sort(byLast);
   const enrolled=g?allDivers.filter(d=>d.groupIds.includes(g.id)):[];
 
   const daychips=DAY_NAMES.map((n,i)=>`<button type="button" class="gf-day${selDays.includes(i)?' on':''}" data-day="${i}">${n}</button>`).join('');
@@ -1032,7 +1031,7 @@ function groupForm(g){
     const sel=enrolled.map(d=>d.id);
     const list=s.querySelector('#gf-students'),countEl=s.querySelector('#gf-count'),none=s.querySelector('#gf-none');
     const drawSel=()=>{
-      const ds=sel.map(dvr).filter(Boolean).sort((a,b)=>a.name.localeCompare(b.name));
+      const ds=sel.map(dvr).filter(Boolean).sort(byLast);
       list.innerHTML=ds.length?ds.map(d=>`<div class="gf-enrolled"><input type="hidden" name="gs" value="${d.id}"><span class="grow">${esc(d.name)}</span><button type="button" class="gf-rm" data-rm="${d.id}">Remove</button></div>`).join('')
         :`<div class="adder-hint">No students in this class yet. Type a name above to add one.</div>`;
       countEl.textContent=`${ds.length} student${ds.length===1?'':'s'}`;

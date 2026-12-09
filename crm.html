@@ -2010,7 +2010,7 @@ function renderLeadPage() {
       </div>
     </div>
     ${progressBarHtml(l)}
-    ${l.converted_diver_id ? `<div class="crm-banner">✅ In DivePractice. Changes to name or parent details here do not sync to the diver profile after conversion — edit those in DivePractice.</div>` : ''}
+    ${l.converted_diver_id ? `<div class="crm-banner">✅ This diver has a DiveDrills profile. Name and parent details are edited in <a href="manager.html#roster" target="_blank" rel="noopener">DiveManager → Roster</a>; changes made here do not carry over.</div>` : ''}
     <div class="ld-layout">
       <aside class="ld-left">${detailEdit ? leftPanelEditHtml(l) : leftPanelReadHtml(l)}</aside>
       <section class="ld-right">
