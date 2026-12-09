@@ -46,7 +46,7 @@ bumped across ALL HTML files before pushing to GitHub.
 - index.html (public DiveCentral splash — no styles.css; bump its supabase.js/auth.js versions)
 - hub.html (coach-only DiveCentral app hub — no styles.css; bump its supabase.js/auth.js versions)
 - signup.html (public new-diver CRM registration form — self-contained, loads no project JS/CSS; nothing to bump)
-- diveregister.html (public volunteer/event/practice sign-up app — self-contained, loads no project JS/CSS; nothing to bump)
+- dive-signup.html (public volunteer/event/practice sign-up app — self-contained, loads no project JS/CSS; nothing to bump)
 - info.html (short information-request form — self-contained, loads no project JS/CSS; nothing to bump)
 - login.html (sign-in page — auth.js redirects here)
 - dashboard.html

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex">
-<title>DiveSignUp — Upstate Diving</title>
+<title>Dive Sign-Up — Upstate Diving</title>
 <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
 <style>
 :root {
@@ -44,20 +44,35 @@ body::before{
 .org-badge{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;color:var(--accent);border:1px solid var(--accent);border-radius:20px;padding:4px 12px}
 
 /* ── Cards ── */
-.activity-grid{display:grid;gap:14px}
+.activity-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
 .act-card{
-  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
-  padding:20px;cursor:pointer;transition:border-color .15s,background .15s;
+  --kc:var(--accent);
+  display:flex;flex-direction:column;min-height:215px;
+  background:var(--surface);border:2px solid var(--kc);border-radius:var(--radius);
+  padding:16px 14px;cursor:pointer;transition:background .15s,transform .15s;
 }
-.act-card:hover{border-color:var(--accent);background:var(--surface-raised)}
-.act-card.past{opacity:.55}
-.act-title{font-size:1.05rem;font-weight:600;margin-bottom:4px}
-.act-meta{font-size:.82rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
-.act-progress{display:flex;align-items:center;gap:10px;margin-top:8px}
-.prog-bar{flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden}
-.prog-fill{height:100%;background:var(--accent);border-radius:3px;transition:width .3s}
-.prog-label{font-size:.78rem;color:var(--muted);white-space:nowrap}
-.prog-label.full{color:var(--accent)}
+.act-card:hover{background:var(--surface-raised);transform:translateY(-2px)}
+.act-card:focus-visible{outline:2px solid var(--kc);outline-offset:2px}
+.act-card.past{opacity:.5}
+.act-emoji{font-size:2rem;line-height:1;margin-bottom:10px}
+.act-title{font-size:1rem;font-weight:700;line-height:1.25;margin-bottom:8px;overflow-wrap:anywhere}
+.act-when{font-size:.9rem;font-weight:600;color:var(--kc);margin-bottom:2px}
+.act-meta{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap:2px;margin-bottom:10px}
+.act-progress{margin-top:auto;padding-top:8px}
+.prog-bar{height:6px;background:var(--border);border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;background:var(--kc);border-radius:3px;transition:width .3s}
+.prog-label{display:block;font-size:.78rem;color:var(--muted);margin-top:6px}
+.prog-label.full{color:var(--kc)}
+.kind-head{display:flex;align-items:center;gap:8px;font-size:1.05rem;font-weight:700;color:var(--kc);margin:28px 0 12px}
+.kind-head:first-of-type{margin-top:4px}
+.kind-count{font-size:.72rem;font-weight:600;color:var(--muted);border:1px solid var(--border);border-radius:20px;padding:1px 9px}
+.kind-badge{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;font-weight:600;color:var(--kc);margin-bottom:8px}
+.kind-pick{display:flex;gap:8px;flex-wrap:wrap}
+.kind-opt{flex:1;min-width:100px;cursor:pointer}
+.kind-opt input{position:absolute;opacity:0;pointer-events:none}
+.kind-opt span{display:block;text-align:center;padding:10px 8px;border:2px solid var(--border);border-radius:var(--radius-sm);font-size:.9rem}
+.kind-opt input:checked+span{border-color:var(--kc);color:var(--kc);background:var(--accent-dim);font-weight:600}
+.kind-opt input:focus-visible+span{outline:2px solid var(--kc)}
 
 .section-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:24px 0 10px}
 
@@ -66,7 +81,7 @@ body::before{
 .back-btn:hover{color:var(--text)}
 
 /* ── Activity detail ── */
-.act-header{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:20px}
+.act-header{--kc:var(--accent);background:var(--surface);border:2px solid var(--kc);border-radius:var(--radius);padding:20px;margin-bottom:20px}
 .act-header h1{font-size:1.3rem;font-weight:700;margin-bottom:6px}
 .act-header .meta{font-size:.85rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:12px;margin-bottom:8px}
 .act-header .notes{font-size:.88rem;color:var(--muted);border-top:1px solid var(--border);padding-top:10px;margin-top:10px;white-space:pre-wrap}
@@ -83,6 +98,8 @@ body::before{
 .item-pill.full{background:rgba(229,57,53,.12);color:var(--danger)}
 .item-desc{font-size:.82rem;color:var(--muted);margin-bottom:10px}
 .item-prog{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.item-prog .prog-label{display:inline;margin-top:0}
+.item-card{--kc:var(--accent)}
 .signup-list{margin-bottom:10px}
 .signup-row{
   display:flex;align-items:center;justify-content:space-between;
@@ -258,11 +275,23 @@ function activityProgress(act) {
   return { total, taken };
 }
 
+const KINDS = {
+  practice:    { one: 'Practice',    label: 'Practices',    emoji: '🤿', color: '#4da3ff' },
+  competition: { one: 'Competition', label: 'Competitions', emoji: '🏆', color: '#f5a623' },
+  event:       { one: 'Event',       label: 'Events & get-togethers', emoji: '🎉', color: '#c77dff' },
+};
+const kindOf = a => (KINDS[a && a.kind] ? a.kind : 'event');
+
 function isPast(act) {
   if (!act.date) return false;
   const n = new Date();
   const today = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
   return act.date < today;
+}
+
+function fmtShort(d) {
+  if (!d) return '';
+  return new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
 function fmtDate(d) {
@@ -312,34 +341,42 @@ function renderHome() {
   const past     = activities.filter(a => isPast(a));
 
   const actCard = (a) => {
+    const K = KINDS[kindOf(a)];
     const { total, taken } = activityProgress(a);
     const pct = total ? Math.round(taken / total * 100) : 0;
     const allFull = total > 0 && taken >= total;
-    return `<div class="act-card${isPast(a) ? ' past' : ''}" role="button" tabindex="0" onkeydown="if(event.key==='Enter')openActivity('${a.id}')" onclick="openActivity('${a.id}')">
+    const open = total - taken;
+    return `<div class="act-card${isPast(a) ? ' past' : ''}" style="--kc:${K.color}" role="button" tabindex="0" onkeydown="if(event.key==='Enter')openActivity('${a.id}')" onclick="openActivity('${a.id}')">
+      <div class="act-emoji" aria-hidden="true">${K.emoji}</div>
       <div class="act-title">${esc(a.title)}</div>
+      ${a.date ? `<div class="act-when">${fmtShort(a.date)}</div>` : ''}
       <div class="act-meta">
-        ${a.date ? `<span>📅 ${fmtDate(a.date)}</span>` : ''}
-        ${a.time_text ? `<span>🕐 ${esc(a.time_text)}</span>` : ''}
+        ${a.time_text ? `<span>${esc(a.time_text)}</span>` : ''}
         ${a.location ? `<span>📍 ${esc(a.location)}</span>` : ''}
       </div>
       <div class="act-progress">
         <div class="prog-bar"><div class="prog-fill" style="width:${pct}%"></div></div>
-        <span class="prog-label${allFull ? ' full' : ''}">${allFull ? '✅ All filled' : `${total - taken} spot${total - taken === 1 ? '' : 's'} open`}</span>
+        <span class="prog-label${allFull ? ' full' : ''}">${total === 0 ? 'No items yet' : allFull ? '✅ All filled' : `${open} spot${open === 1 ? '' : 's'} open`}</span>
       </div>
     </div>`;
   };
 
+  const sections = Object.entries(KINDS).map(([k, K]) => {
+    const list = upcoming.filter(a => kindOf(a) === k);
+    if (!list.length) return '';
+    return `<div class="kind-head" style="--kc:${K.color}"><span aria-hidden="true">${K.emoji}</span>${K.label}<span class="kind-count">${list.length}</span></div>
+      <div class="activity-grid">${list.map(actCard).join('')}</div>`;
+  }).join('');
+
   return `
     <div class="site-header">
       ${isOrg ? `<a href="hub.html" style="font-size:.78rem;color:var(--muted);text-decoration:none;display:flex;align-items:center;gap:4px" title="DiveCentral">⬡ DiveCentral</a>` : '<div></div>'}
-      <div class="site-title">Dive<span>SignUp</span></div>
+      <div class="site-title">Dive<span>Sign-Up</span></div>
       ${isOrg ? `<div class="org-badge">🔑 Coach</div>` : '<div></div>'}
     </div>
     ${isOrg ? '' : `<p class="tagline">Pick an event, tap an item, sign up. No account needed.</p>`}
     ${isOrg ? `<div style="margin-bottom:16px"><button class="btn btn-primary" onclick="showCreateActivity()">+ New activity</button></div>` : ''}
-    ${upcoming.length
-      ? `<div class="activity-grid">${upcoming.map(actCard).join('')}</div>`
-      : `<div class="empty">No upcoming activities yet.${isOrg ? ' Create one above.' : ''}</div>`}
+    ${sections || `<div class="empty">No upcoming activities yet.${isOrg ? ' Create one above.' : ''}</div>`}
     ${past.length ? `<div class="section-label">Past</div><div class="activity-grid">${past.map(actCard).join('')}</div>` : ''}
   `;
 }
@@ -355,7 +392,8 @@ function renderActivityDetail() {
 
   return `
     <button class="back-btn" onclick="goHome()">← All activities</button>
-    <div class="act-header">
+    <div class="act-header" style="--kc:${KINDS[kindOf(a)].color}">
+      <div class="kind-badge"><span aria-hidden="true">${KINDS[kindOf(a)].emoji}</span>${KINDS[kindOf(a)].one}</div>
       <h1>${esc(a.title)}</h1>
       <div class="meta">
         ${a.date ? `<span>📅 ${fmtDate(a.date)}</span>` : ''}
@@ -420,7 +458,7 @@ function renderCancelPage() {
       <h1>Cancel your sign-up?</h1>
       <p>This frees up your spot for another family.</p>
       <button class="btn btn-danger btn-lg" id="cancel-go" onclick="confirmCancelToken()" ${cancelState === 'working' ? 'disabled' : ''}>${cancelState === 'working' ? 'Cancelling…' : 'Yes, cancel my spot'}</button>
-      <div style="margin-top:14px"><a class="btn btn-ghost" href="diveregister.html">Keep it</a></div>
+      <div style="margin-top:14px"><a class="btn btn-ghost" href="dive-signup.html">Keep it</a></div>
     </div>`;
   }
   if (cancelState === 'error') {
@@ -433,13 +471,17 @@ function renderCancelPage() {
   return `<div class="cancel-page">
     <h1>Sign-up cancelled</h1>
     <p>Your spot has been removed. See you next time!</p>
-    <a class="btn btn-ghost" href="diveregister.html">Back to sign-ups</a>
+    <a class="btn btn-ghost" href="dive-signup.html">Back to sign-ups</a>
   </div>`;
 }
 
 // ── Activity CRUD ──────────────────────────────────────────────
 const ACTIVITY_FORM = (a = {}) => `
   <h2>${a.id ? 'Edit activity' : 'New activity'}</h2>
+  <div class="form-group">
+    <label class="form-label">Type</label>
+    <div class="kind-pick">${Object.entries(KINDS).map(([k, K]) => `<label class="kind-opt" style="--kc:${K.color}"><input type="radio" name="af-kind" value="${k}"${kindOf(a) === k ? ' checked' : ''}><span>${K.emoji} ${K.one}</span></label>`).join('')}</div>
+  </div>
   <div class="form-group">
     <label class="form-label">Title *</label>
     <input class="form-input" id="af-title" value="${esc(a.title || '')}" placeholder="e.g. Home invitational volunteers">
@@ -481,6 +523,7 @@ async function saveActivity(id) {
     time_text: document.getElementById('af-time').value.trim() || null,
     location:  document.getElementById('af-loc').value.trim() || null,
     notes:     document.getElementById('af-notes').value.trim() || null,
+    kind:      document.querySelector('input[name="af-kind"]:checked')?.value || 'event',
   };
   try {
     if (id) {
@@ -569,6 +612,7 @@ async function doCopyActivity() {
     time_text: document.getElementById('ca-time').value.trim() || null,
     location:  document.getElementById('ca-loc').value.trim() || null,
     notes:     document.getElementById('ca-notes').value.trim() || null,
+    kind:      kindOf(currentActivity),
   };
   try {
     const { activity: newAct } = await api('create_activity', payload);

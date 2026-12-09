@@ -65,11 +65,25 @@
   to     = "/signup.html"
   status = 200
 
-# Volunteer / event / practice sign-up app (DiveSignUp — su-api backend).
+# Volunteer / event / practice sign-up app (Dive Sign-Up — su-api backend).
+# Named dive-signup so it never collides with /signup (the CRM registration form).
+[[redirects]]
+  from   = "/dive-signup"
+  to     = "/dive-signup.html"
+  status = 200
+
+# Old name — keep so shared links and confirmation-email cancel links still work.
 [[redirects]]
   from   = "/diveregister"
-  to     = "/diveregister.html"
-  status = 200
+  to     = "/dive-signup"
+  status = 301
+  force  = true
+
+[[redirects]]
+  from   = "/diveregister.html"
+  to     = "/dive-signup"
+  status = 301
+  force  = true
 
 # Dive Overlay — video comparison tool (self-contained, no auth required).
 [[redirects]]

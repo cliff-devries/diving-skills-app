@@ -14,6 +14,8 @@
 // =============================================
 
 const MAX_BODY = 20000;
+const KINDS = new Set(['practice', 'competition', 'event']);
+const kind = (v, def) => (KINDS.has(v) ? v : def);
 const str = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
 const int = (v, def = 1) => { const n = parseInt(v, 10); return Number.isFinite(n) && n >= 1 ? n : def; };
 
@@ -153,6 +155,7 @@ exports.handler = async (event) => {
         time_text: str(d.time_text, 80) || null,
         location:  str(d.location, 200) || null,
         notes:     str(d.notes, 2000) || null,
+        kind:      kind(d.kind, 'event'),
       };
       if (!row.title) return json(400, { error: 'Title is required' });
       const [created] = await client.post('/su_activities', row);
@@ -168,6 +171,7 @@ exports.handler = async (event) => {
       if (d.time_text !== undefined) row.time_text = str(d.time_text, 80) || null;
       if (d.location !== undefined) row.location  = str(d.location, 200) || null;
       if (d.notes    !== undefined) row.notes     = str(d.notes, 2000) || null;
+      if (d.kind     !== undefined) row.kind      = kind(d.kind, 'event');
       if (row.title !== undefined && !row.title) return json(400, { error: 'Title cannot be blank' });
       const [updated] = await client.patch(`/su_activities?id=eq.${encodeURIComponent(id)}`, row);
       return json(200, { ok: true, activity: updated });
@@ -245,7 +249,7 @@ exports.handler = async (event) => {
 
       if (email) {
         const [activity] = await client.get(`/su_activities?id=eq.${encodeURIComponent(item.activity_id)}&select=title`);
-        const cancelUrl = `${siteUrl}/diveregister.html?cancel=${encodeURIComponent(signup.edit_token)}`;
+        const cancelUrl = `${siteUrl}/dive-signup.html?cancel=${encodeURIComponent(signup.edit_token)}`;
         await sendConfirmation({
           name,
           email,
