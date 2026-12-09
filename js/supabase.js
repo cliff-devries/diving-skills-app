@@ -1053,6 +1053,18 @@ const SupabaseDB = {
     this._diversCache = null;
   },
 
+  async attLinkedProfileIds() {
+    const { data, error } = await this.db.from('att_divers').select('ext_id').eq('active', true).not('ext_id', 'is', null);
+    if (error) throw new Error(error.message);
+    return new Set((data || []).map(r => r.ext_id));
+  },
+
+  async attDeactivate(attId) {
+    const now = new Date().toISOString();
+    const { error } = await this.db.from('att_divers').update({ active: false, updated_at: now, client_updated_at: now }).eq('id', attId);
+    if (error) throw new Error(error.message);
+  },
+
   async diverCounts() {
     const { data, error } = await this.db.rpc('diver_counts');
     if (error) throw new Error(error.message);

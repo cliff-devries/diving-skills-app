@@ -2038,11 +2038,14 @@ function renderDataCheck(a, log) {
   if (!n('att_unlinked')) h += '<div class="dc-empty">Every Attendance diver is linked. ✓</div>';
   (a.att_unlinked || []).forEach(x => {
     h += `<div class="dc-card"><div class="dc-row"><div class="dc-grow"><b>${esc(x.att_name)}</b> <span class="dc-meta">in Attendance</span></div></div>`;
-    if (!x.suggestions.length) h += '<div class="dc-row dc-meta">No DiveDrills diver with that name.</div>';
     x.suggestions.forEach(s => {
       h += `<div class="dc-row"><div class="dc-grow">Looks like <b>${esc(s.name)}</b></div>
         <button class="dmgr-btn primary" onclick="dcLinkAtt('${escAttr(x.att_id)}','${escAttr(s.id)}')">Link</button></div>`;
     });
+    h += `<div class="dc-row"><select class="dc-link-sel" data-att="${escAttr(x.att_id)}" data-name="${escAttr(x.att_name)}" style="flex:1;min-width:160px;padding:8px;border:1px solid #ccc;border-radius:6px"><option value="">Loading divers…</option></select>
+        <button class="dmgr-btn primary" ${vtoCanEdit ? '' : 'disabled'} onclick="dcLinkPicked('${escAttr(x.att_id)}')">Link to this diver</button>
+        <button class="dmgr-btn" ${vtoCanEdit ? '' : 'disabled'} onclick="dcAttRemove('${escAttr(x.att_id)}','${escAttr(x.att_name)}')">Not a diver: remove from Attendance</button></div>
+      <div class="dc-row dc-meta">Not in the list? Add the family in the <a href="crm.html#leads" target="_blank" rel="noopener">CRM ↗</a>, move them to Member, then link here.</div>`;
     h += '</div>';
   });
 
@@ -2090,6 +2093,7 @@ function renderDataCheck(a, log) {
   });
   h += '</div>';
   document.getElementById('dc-body').innerHTML = h;
+  dcFillLinkSelects();
   SupabaseDB.diverCounts().then(c => {
     const same = c.crm_members === c.divedrills && c.divedrills === c.attendance && !c.attendance_unlinked;
     document.getElementById('dc-counts').innerHTML = 'CRM members <b>' + c.crm_members + '</b> · DiveDrills divers <b>' + c.divedrills + '</b> · Attendance students <b>' + c.attendance + '</b>' +
@@ -2164,6 +2168,31 @@ async function dcAdopt() {
   } catch (e) { dcMsg(e.message, 'err'); }
 }
 
+async function dcFillLinkSelects() {
+  const sels = document.querySelectorAll('.dc-link-sel');
+  if (!sels.length) return;
+  try {
+    const [divers, taken] = await Promise.all([SupabaseDB.getAllDivers(), SupabaseDB.attLinkedProfileIds()]);
+    const free = divers.filter(d => !taken.has(d.id));
+    const nm = d => ((d.first_name || '') + ' ' + (d.last_name || '')).trim();
+    sels.forEach(sel => {
+      const words = (sel.dataset.name || '').toLowerCase().split(/\s+/).filter(Boolean);
+      const score = d => words.reduce((n, w) => n + (nm(d).toLowerCase().includes(w) ? 1 : 0), 0);
+      const sorted = free.slice().sort((a, b) => score(b) - score(a) || nm(a).localeCompare(nm(b)));
+      sel.innerHTML = '<option value="">Choose a DiveDrills diver…</option>' +
+        sorted.map(d => '<option value="' + esc(d.id) + '">' + esc(nm(d)) + (score(d) ? ' ★' : '') + '</option>').join('');
+    });
+  } catch (e) { sels.forEach(s => { s.innerHTML = '<option value="">Could not load divers</option>'; }); }
+}
+function dcLinkPicked(attId) {
+  const sel = document.querySelector('.dc-link-sel[data-att="' + attId + '"]');
+  if (!sel || !sel.value) { dcMsg('Choose a diver first.', 'err'); return; }
+  dcLinkAtt(attId, sel.value);
+}
+function dcAttRemove(attId, name) {
+  if (!confirm('Remove "' + name + '" from Attendance?\n\nPast attendance is kept. Use this only for someone who is not a diver, or who has left.')) return;
+  dcRun(() => SupabaseDB.attDeactivate(attId), 'Removed from Attendance.');
+}
 function dcLinkAtt(attId, profileId) {
   dcRun(() => SupabaseDB.linkAttDiver(attId, profileId), 'Linked. Attendance phones pick this up within a minute or two.');
 }
