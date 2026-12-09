@@ -415,6 +415,7 @@ function draftSet(did,patch){
   ui.draft.recs[did]={...(cur||{id:k,date:ui.date,groupId:ui.groupId,diverId:did,status:'',practice:'',note:'',flags:[]}),...patch};
   ui.draft.dirty=true;
 }
+function goAttendDay(){ui.draft=null;ui.stack=[];ui.attendDate=ui.date||today();ui.view='attend';render();window.scrollTo(0,0)}
 function goAttendToday(){ui.draft=null;ui.stack=[];ui.attendDate=today();ui.view='attend';render();window.scrollTo(0,0)}
 function rollSave(){
   const t=nowISO();let n=0;
@@ -425,13 +426,13 @@ function rollSave(){
     S.records[r.id]={...r,updatedAt:t};n++;
   }
   if(ui.draft.note!==undefined)S.sessions[`${ui.date}|${ui.groupId}`]={note:ui.draft.note,updatedAt:t};
-  save();toast('Attendance saved');goAttendToday();
+  save();toast('Attendance saved');goAttendDay();
 }
 function rollClear(){
   if(!confirm('Are you sure you want to clear attendance for this class?'))return;
   const t=nowISO();
   for(const r of Object.values(S.records)){if(r.date===ui.date&&r.groupId===ui.groupId&&hasMark(r)){r.status='';r.flags=[];r.practice='';r.note='';r.updatedAt=t}}
-  save();toast('Attendance cleared');goAttendToday();
+  save();toast('Attendance cleared');goAttendDay();
 }
 function removeFromClass(did,makeup){
   const d=dvr(did);if(!d)return;
@@ -454,7 +455,7 @@ function removeFromClass(did,makeup){
     if(lock&&dx<-80){const w=r.closest('.rwrap');r.style.transform='translateX(-110px)';removeFromClass(w.dataset.id,w.dataset.makeup==='1')}
     else r.style.transform=''});
 })();
-function rollCancel(){if(ui.draft?.dirty&&!confirm('Discard the attendance changes for this class?'))return;goAttendToday()}
+function rollCancel(){if(ui.draft?.dirty&&!confirm('Discard the attendance changes for this class?'))return;goAttendDay()}
 function setDetail(date,g,d,{status,practice,note}){
   const k=rkey(date,g,d),r=S.records[k]||{id:k,date,groupId:g,diverId:d,status:'',note:''};
   Object.assign(r,{status,practice,note,updatedAt:nowISO()});S.records[k]=r;save();
@@ -1080,7 +1081,7 @@ document.addEventListener('change',e=>{
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
-console.info('[DiveAttendance] build 2026-12-09h swipe-remove');
+console.info('[DiveAttendance] build 2026-12-09i same-day-return');
 async function currentToken(force){
   try{
     const c=window.supabaseClient;
