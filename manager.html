@@ -1412,7 +1412,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script>
-<script src="js/supabase.js?v=49"></script>
+<script src="js/supabase.js?v=50"></script>
 <script src="js/auth.js?v=6"></script>
 <script>
 /* ── Auth guard ─────────────────────────────────────────── */
@@ -2004,6 +2004,12 @@ function renderDataCheck(a, log) {
     ${chip(n('crm_members_unlinked'), 'CRM members not linked')}
   </div>`;
 
+  h += `<h3 class="dc-h">Do the apps agree?</h3>
+    <p class="dc-sub">CRM Members, DiveDrills divers and Attendance students should be the same people. Moving a diver to Member in the CRM adds them to DiveDrills and Attendance; moving them to Dropped removes them from both.</p>
+    <div class="dc-card"><div class="dc-row"><span class="dc-grow dc-meta" id="dc-counts">Counting…</span></div>
+      <div class="dc-row"><span class="dc-grow dc-meta" id="dc-recon-info"></span>
+      <button class="dmgr-btn primary" id="dc-recon-btn" ${vtoCanEdit ? '' : 'disabled'} onclick="dcReconcile()">Preview &amp; align…</button></div></div>`;
+
   h += `<h3 class="dc-h">Divers with no CRM record</h3>
     <p class="dc-sub">Every diver needs a CRM record, because that is where name, birthdate, parents and health details are edited. This creates one for each diver that has none, copying what DiveDrills has once. Siblings with the same parent email share one family contact.${vtoCanEdit ? '' : ' <b>Only a super user can do this.</b>'}</p>
     <div class="dc-card"><div class="dc-row"><span class="dc-grow dc-meta" id="dc-adopt-info">Counting…</span>
@@ -2084,6 +2090,17 @@ function renderDataCheck(a, log) {
   });
   h += '</div>';
   document.getElementById('dc-body').innerHTML = h;
+  SupabaseDB.diverCounts().then(c => {
+    const same = c.crm_members === c.divedrills && c.divedrills === c.attendance && !c.attendance_unlinked;
+    document.getElementById('dc-counts').innerHTML = 'CRM members <b>' + c.crm_members + '</b> · DiveDrills divers <b>' + c.divedrills + '</b> · Attendance students <b>' + c.attendance + '</b>' +
+      (c.crm_graduated ? ' · Graduated (still in both) ' + c.crm_graduated : '') + (c.attendance_unlinked ? ' · ' + c.attendance_unlinked + ' Attendance entries not linked to a diver' : '') + (same ? ' ✓' : '');
+  }).catch(() => { document.getElementById('dc-counts').textContent = 'Could not count. Has migration v95 been run?'; });
+  if (vtoCanEdit) {
+    SupabaseDB.crmReconcileMembers(true).then(pv => {
+      document.getElementById('dc-recon-info').textContent = (pv.add || pv.remove) ? pv.add + ' Member(s) to add, ' + pv.remove + ' Dropped diver(s) to remove.' : 'DiveDrills and Attendance match the CRM stages. ✓';
+      if (!pv.add && !pv.remove) document.getElementById('dc-recon-btn').disabled = true;
+    }).catch(() => { document.getElementById('dc-recon-info').textContent = ''; });
+  }
   if (vtoCanEdit) {
     SupabaseDB.crmAdoptDivers(true).then(pv => {
       document.getElementById('dc-adopt-info').textContent = pv.divers ? pv.divers + ' diver(s) have no CRM record.' : 'Every active diver has a CRM record. ✓';
@@ -2120,6 +2137,19 @@ function dcPushAll() {
   dcRun(async () => { dcPushed = await SupabaseDB.crmPushAllToDivers(); }, null).then(() => dcMsg('Updated ' + dcPushed + ' diver profile(s) from the CRM.', 'ok'));
 }
 let dcPushed = 0;
+async function dcReconcile() {
+  if (!vtoCanEdit) return;
+  try {
+    const pv = await SupabaseDB.crmReconcileMembers(true);
+    if (!pv.add && !pv.remove) { dcMsg('Everything already matches.', 'ok'); return; }
+    const msg = 'Align DiveDrills and Attendance with the CRM?\n\n' +
+      '  • Add ' + pv.add + ' Member(s) to DiveDrills and Attendance' + (pv.add_sample.length ? ' (' + pv.add_sample.join(', ') + (pv.add > pv.add_sample.length ? ', …' : '') + ')' : '') + '\n' +
+      '  • Remove ' + pv.remove + ' Dropped diver(s) from DiveDrills and Attendance' + (pv.remove_sample.length ? ' (' + pv.remove_sample.join(', ') + (pv.remove > pv.remove_sample.length ? ', …' : '') + ')' : '') + '\n' +
+      '  • Nothing is deleted: removed divers become inactive and keep their history';
+    if (!confirm(msg)) return;
+    await dcRun(() => SupabaseDB.crmReconcileMembers(false), 'Aligned: ' + pv.add + ' added, ' + pv.remove + ' removed.');
+  } catch (e) { dcMsg(e.message, 'err'); }
+}
 async function dcAdopt() {
   if (!vtoCanEdit) return;
   try {

@@ -1053,6 +1053,19 @@ const SupabaseDB = {
     this._diversCache = null;
   },
 
+  async diverCounts() {
+    const { data, error } = await this.db.rpc('diver_counts');
+    if (error) throw new Error(error.message);
+    return data;
+  },
+
+  async crmReconcileMembers(dryRun) {
+    const { data, error } = await this.db.rpc('crm_reconcile_members', { p_dry_run: !!dryRun });
+    if (error) throw new Error(error.message);
+    this._diversCache = null;
+    return data;
+  },
+
   async crmPushAllToDivers() {
     const { data, error } = await this.db.rpc('crm_push_all_to_divers');
     if (error) throw new Error(error.message);
