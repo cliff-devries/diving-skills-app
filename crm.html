@@ -521,7 +521,7 @@
             <option value="in_person">🤝 Meeting</option>
             <option value="note">📝 Note</option>
             <option value="text">💬 Text</option>
-            <option value="trial">🏊 Trial</option>
+            <option value="trial">Trial</option>
             <option value="other">• Other</option>
             <option value="stage">🔀 Stage change</option>
           </select>
@@ -2094,7 +2094,7 @@ function setDetailTab(t) {
   renderDetailTab();
 }
 
-const ACT_ICON = { note: '📝', call: '📞', email: '✉️', text: '💬', in_person: '🤝', trial: '🏊', other: '•' };
+const ACT_ICON = { note: '📝', call: '📞', email: '✉️', text: '💬', in_person: '🤝', trial: '<img src="assets/icons/diver-icon.svg" alt="" style="width:22px;height:auto;vertical-align:middle">', other: '•' };
 const ACT_LABEL = { note: 'Note', call: 'Call', email: 'Email', text: 'Text', in_person: 'Meeting', trial: 'Trial', other: 'Other' };
 
 function coachNameById(id) {
@@ -2138,7 +2138,7 @@ function logFormHtml(kinds, placeholder) {
   const todayLocal = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD in local time
   return `<div class="ld-log">
     ${kinds.length > 1
-      ? `<select id="act-kind" class="form-select">${kinds.map(k => `<option value="${k}">${ACT_ICON[k]} ${ACT_LABEL[k]}</option>`).join('')}</select>`
+      ? `<select id="act-kind" class="form-select">${kinds.map(k => `<option value="${k}">${k === 'trial' ? '' : ACT_ICON[k] + ' '}${ACT_LABEL[k]}</option>`).join('')}</select>`
       : `<input type="hidden" id="act-kind" value="${kinds[0]}">`}
     <textarea id="act-body" class="form-input" rows="2" placeholder="${esc(placeholder)}" style="resize:vertical"></textarea>
     <button class="btn btn-primary btn-sm" onclick="addActivity()">Add</button>

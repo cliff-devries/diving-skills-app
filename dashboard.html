@@ -496,7 +496,7 @@
 
     main.innerHTML = `
       <div class="page-header">
-        <h1>Hey, ${App.escHtml(App.firstName(user))} 🏊</h1>
+        <h1>Hey, ${App.escHtml(App.firstName(user))} <img src="assets/icons/diver-icon.svg" alt="" class="dd-logo-inline" style="height:1.3em;width:auto;vertical-align:-0.25em"></h1>
         <p>${coach ? `Coach: <strong>${App.escHtml(coach.full_name)}</strong>` : 'No coach assigned yet'}</p>
       </div>
 
