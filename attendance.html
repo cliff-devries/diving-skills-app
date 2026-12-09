@@ -411,6 +411,7 @@ function draftSet(did,patch){
 function goAttendToday(){ui.draft=null;ui.stack=[];ui.attendDate=today();ui.view='attend';render();window.scrollTo(0,0)}
 function rollSave(){
   const t=nowISO();let n=0;
+  for(const {d,makeup} of classDivers(ui.date,ui.groupId,rollRec)){if(!makeup&&!(rollRec(d.id)?.status))draftSet(d.id,{status:'A'})}
   for(const [did,r] of Object.entries(ui.draft.recs)){
     const old=rec(ui.date,ui.groupId,did)||{};
     if((old.status||'')===(r.status||'')&&(old.practice||'')===(r.practice||'')&&(old.note||'')===(r.note||'')&&JSON.stringify(old.flags||[])===JSON.stringify(r.flags||[]))continue;
@@ -418,6 +419,12 @@ function rollSave(){
   }
   if(ui.draft.note!==undefined)S.sessions[`${ui.date}|${ui.groupId}`]={note:ui.draft.note,updatedAt:t};
   save();toast('Attendance saved');goAttendToday();
+}
+function rollClear(){
+  if(!confirm('Are you sure you want to clear attendance for this class?'))return;
+  const t=nowISO();
+  for(const r of Object.values(S.records)){if(r.date===ui.date&&r.groupId===ui.groupId&&hasMark(r)){r.status='';r.flags=[];r.practice='';r.note='';r.updatedAt=t}}
+  save();toast('Attendance cleared');goAttendToday();
 }
 function rollCancel(){if(ui.draft?.dirty&&!confirm('Discard the attendance changes for this class?'))return;goAttendToday()}
 function setDetail(date,g,d,{status,practice,note}){
@@ -652,7 +659,6 @@ function vAttend(){
       </div>
       <div style="text-align:right;min-width:52px">
         <div style="font-size:17px;font-weight:700;display:flex;gap:10px;justify-content:flex-end"><span style="color:var(--P)">${c.P}</span><span style="color:var(--A)">${c.A}</span></div>
-        <div class="mute" style="font-size:11px">${c.none?c.none+' unmarked':'all marked'}</div>
       </div>
       <div class="arr">›</div>
     </div>`;
@@ -663,13 +669,13 @@ function vAttend(){
 function vRoll(){
   const g=grp(ui.groupId);if(!g)return '<div class="empty">Class not found</div>';
   if(!ui.draft)ui.draft={recs:{},note:undefined,dirty:false};
-  const list=classDivers(ui.date,g.id,rollRec),c=countList(list,rollRec);
+  const list=classDivers(ui.date,g.id,rollRec),c=countList(list,rollRec);c.A+=c.none;c.none=0;
   const sn=ui.draft.note!==undefined?ui.draft.note:S.sessions[`${ui.date}|${g.id}`]?.note;
   const sub=[fmtDate(ui.date),g.startTime?fmtTime12(g.startTime):''].filter(Boolean).join(' · ');
   let h=`<div class="roll-head"><div class="rh-bar" style="background:${g.color}"></div><div class="grow"><h2>${esc(g.name)}</h2><div class="mute">${esc(sub)}${g.info?' · '+esc(g.info):''}</div></div></div>
-    <div class="chips">${ORDER.filter(s=>s==='P'||s==='A'||c[s]).map(s=>`<div class="chip"><b style="color:var(--${s})">${c[s]}</b><span>${STATUS[s]}</span></div>`).join('')}<div class="chip"><b>${c.none}</b><span>Unmarked</span></div></div>`;
+    <div class="chips">${ORDER.filter(s=>s==='P'||s==='A'||c[s]).map(s=>`<div class="chip"><b style="color:var(--${s})">${c[s]}</b><span>${STATUS[s]}</span></div>`).join('')}</div>`;
   if(!list.length)h+=`<div class="empty">No divers in this class yet.<br>Add students from Classes → Edit.</div>`;
-  h+=list.map(({d,makeup})=>{const r=rollRec(d.id)||{},st=r.status||'';
+  h+=list.map(({d,makeup})=>{const r=rollRec(d.id)||{},st=r.status||(makeup?'':'A');
     const sym=st==='P'?'✓':st==='A'?'✕':'';
     const mk=marks(r),tags=(makeup?`<span class="tg mk">Makeup · today only</span>`:'');
     return `<div class="rrow">
@@ -682,7 +688,7 @@ function vRoll(){
     <div class="mute" style="font-size:12px">Adds them to today's attendance for this class without changing the class roster.</div>
     <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="session-note">${sn?'✎ Edit':'＋ Add'} class note</button></div></div>
     ${sn?`<div class="card" style="font-size:14px"><b>Class note:</b> ${esc(sn)}</div>`:''}
-    <div class="roll-foot noprint"><button class="btn" data-act="roll-cancel">Cancel</button><button class="btn pri grow" data-act="roll-save">Save attendance</button></div>`;
+    <div class="roll-foot noprint"><button class="btn" data-act="roll-cancel">Cancel</button><button class="btn dng" data-act="roll-clear">Clear attendance</button><button class="btn pri grow" data-act="roll-save">Save attendance</button></div>`;
   return h;
 }
 
@@ -864,9 +870,10 @@ const A={
  'date-next':()=>{ui.date=addDays(ui.date,1);render()},
  'date-today':()=>{ui.date=today();render()},
  'date-set':el=>{if(el.value){ui.date=el.value;render()}},
- 'roll-toggle':el=>{const d=el.dataset.id,cur=rollRec(d)?.status||'';draftSet(d,{status:cur==='P'?'A':'P'});render()},
+ 'roll-toggle':el=>{const d=el.dataset.id,cur=rollRec(d)?.status||'A';draftSet(d,{status:cur==='P'?'A':'P'});render()},
  'roll-save':()=>rollSave(),
  'roll-cancel':()=>rollCancel(),
+ 'roll-clear':()=>rollClear(),
  'roll-more':el=>rollMore(el.dataset.id),
  'mark':el=>{const d=el.dataset.id,s=el.dataset.s,cur=rec(ui.date,ui.groupId,d)?.status;setStatus(ui.date,ui.groupId,d,cur===s?'':s);render()},
  'all-present':()=>{let n=0;for(const d of groupDivers(ui.groupId)){if(!rec(ui.date,ui.groupId,d.id)?.status){setStatus(ui.date,ui.groupId,d.id,'P');n++}}toast(n?`Marked ${n} present`:'Everyone already marked');render()},
@@ -1044,7 +1051,7 @@ document.addEventListener('change',e=>{
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
-console.info('[DiveAttendance] build 2026-12-09e tally+note');
+console.info('[DiveAttendance] build 2026-12-09f absent-default+clear');
 async function currentToken(force){
   try{
     const c=window.supabaseClient;
