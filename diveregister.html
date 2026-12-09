@@ -111,6 +111,22 @@ body::before{
 .btn-danger{background:none;color:var(--danger);border-color:var(--danger)}
 .btn-danger:hover:not(:disabled){background:rgba(229,57,53,.1)}
 .btn-sm{font-size:.78rem;padding:5px 12px}
+.btn-lg{font-size:1rem;font-weight:600;padding:12px 22px;min-height:48px;justify-content:center}
+.btn-block{display:flex;width:100%}
+.tagline{color:var(--muted);font-size:.92rem;margin:-8px 0 20px}
+.su-sub{color:var(--muted);font-size:.88rem;margin:-10px 0 16px}
+.note-toggle{margin-bottom:14px}
+.note-toggle summary{cursor:pointer;color:var(--accent);font-size:.88rem;padding:4px 0;list-style:none}
+.note-toggle summary::-webkit-details-marker{display:none}
+.note-toggle[open] summary{margin-bottom:8px}
+.you{color:var(--accent);font-size:.72rem;margin-left:4px}
+.done-box{text-align:center;padding:8px 0}
+.done-box .check{font-size:2.4rem;margin-bottom:6px}
+.done-box p{color:var(--muted);font-size:.9rem;margin:6px 0}
+@media(max-width:600px){
+  .item-actions .btn-primary{flex:1;justify-content:center;font-size:.95rem;padding:11px 16px}
+  .modal-actions .btn{flex:1;justify-content:center}
+}
 
 /* ── Modals ── */
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;display:flex;align-items:flex-end;justify-content:center}
@@ -126,7 +142,7 @@ body::before{
 .form-label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:5px}
 .form-input{
   width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);
-  border-radius:var(--radius-sm);padding:9px 12px;font:inherit;font-size:.9rem;
+  border-radius:var(--radius-sm);padding:12px;font:inherit;font-size:1rem;
 }
 .form-input:focus{outline:none;border-color:var(--accent)}
 .form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -188,6 +204,8 @@ let isOrg      = false;
 let authToken  = null; // Supabase JWT for organizer API calls
 let currentActivity = null;
 let view       = 'home'; // 'home' | 'activity' | 'cancel'
+let cancelState = 'confirm'; // 'confirm' | 'working' | 'done' | 'error'
+let cancelToken = null;
 let anonDb;
 
 // ── Supabase read-only client (anon key) ───────────────────────
@@ -214,7 +232,7 @@ async function loadAll() {
   const [{ data: acts }, { data: itms }, { data: sgns }] = await Promise.all([
     anonDb.from('su_activities').select('*').order('date', { ascending: true }).order('created_at'),
     anonDb.from('su_items').select('*').order('sort_order').order('created_at'),
-    anonDb.from('su_signups').select('id, item_id, activity_id, name, qty, note, edit_token, created_at'),
+    anonDb.from('su_signups').select('id, item_id, activity_id, name, qty, note, created_at'),
   ]);
 
   activities = acts || [];
@@ -242,7 +260,9 @@ function activityProgress(act) {
 
 function isPast(act) {
   if (!act.date) return false;
-  return act.date < new Date().toISOString().slice(0, 10);
+  const n = new Date();
+  const today = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+  return act.date < today;
 }
 
 function fmtDate(d) {
@@ -295,7 +315,7 @@ function renderHome() {
     const { total, taken } = activityProgress(a);
     const pct = total ? Math.round(taken / total * 100) : 0;
     const allFull = total > 0 && taken >= total;
-    return `<div class="act-card${isPast(a) ? ' past' : ''}" onclick="openActivity('${a.id}')">
+    return `<div class="act-card${isPast(a) ? ' past' : ''}" role="button" tabindex="0" onkeydown="if(event.key==='Enter')openActivity('${a.id}')" onclick="openActivity('${a.id}')">
       <div class="act-title">${esc(a.title)}</div>
       <div class="act-meta">
         ${a.date ? `<span>📅 ${fmtDate(a.date)}</span>` : ''}
@@ -304,17 +324,18 @@ function renderHome() {
       </div>
       <div class="act-progress">
         <div class="prog-bar"><div class="prog-fill" style="width:${pct}%"></div></div>
-        <span class="prog-label${allFull ? ' full' : ''}">${allFull ? '✅ All filled' : `${total - taken} open`}</span>
+        <span class="prog-label${allFull ? ' full' : ''}">${allFull ? '✅ All filled' : `${total - taken} spot${total - taken === 1 ? '' : 's'} open`}</span>
       </div>
     </div>`;
   };
 
   return `
     <div class="site-header">
-      <a href="hub.html" style="font-size:.78rem;color:var(--muted);text-decoration:none;display:flex;align-items:center;gap:4px" title="DiveCentral">⬡ DiveCentral</a>
+      ${isOrg ? `<a href="hub.html" style="font-size:.78rem;color:var(--muted);text-decoration:none;display:flex;align-items:center;gap:4px" title="DiveCentral">⬡ DiveCentral</a>` : '<div></div>'}
       <div class="site-title">Dive<span>SignUp</span></div>
       ${isOrg ? `<div class="org-badge">🔑 Coach</div>` : '<div></div>'}
     </div>
+    ${isOrg ? '' : `<p class="tagline">Pick an event, tap an item, sign up. No account needed.</p>`}
     ${isOrg ? `<div style="margin-bottom:16px"><button class="btn btn-primary" onclick="showCreateActivity()">+ New activity</button></div>` : ''}
     ${upcoming.length
       ? `<div class="activity-grid">${upcoming.map(actCard).join('')}</div>`
@@ -342,6 +363,7 @@ function renderActivityDetail() {
         ${a.location ? `<span>📍 ${esc(a.location)}</span>` : ''}
       </div>
       ${a.notes ? `<div class="notes">${esc(a.notes)}</div>` : ''}
+      <div class="act-actions"><button class="btn btn-ghost btn-sm" onclick="shareActivity()">🔗 Share link</button></div>
       ${isOrg ? `<div class="act-actions">
         <button class="btn btn-ghost btn-sm" onclick="showEditActivity()">✏️ Edit</button>
         <button class="btn btn-ghost btn-sm" onclick="showCopyActivity()">📄 Copy</button>
@@ -363,12 +385,12 @@ function renderItemCard(a, item) {
   const sgs = signups[item.id] || [];
 
   const signupRows = sgs.map(sg => {
-    const myToken = getMyToken(sg.id);
-    const canRemove = isOrg || myToken === sg.edit_token;
+    const mine = !!getMyToken(sg.id);
+    const canRemove = isOrg || mine;
     return `<div class="signup-row">
-      <span class="who">${esc(sg.name)}${sg.qty > 1 ? ` ×${sg.qty}` : ''}</span>
+      <span class="who">${esc(sg.name)}${sg.qty > 1 ? ` ×${sg.qty}` : ''}${mine ? '<span class="you">you</span>' : ''}</span>
       ${sg.note ? `<span class="note">${esc(sg.note)}</span>` : ''}
-      ${canRemove ? `<button class="del-signup" onclick="removeSignup('${sg.id}','${sg.edit_token}')" title="Remove">✕</button>` : ''}
+      ${canRemove ? `<button class="del-signup" onclick="removeSignup('${sg.id}')" title="Remove">✕</button>` : ''}
     </div>`;
   }).join('');
 
@@ -384,7 +406,7 @@ function renderItemCard(a, item) {
     </div>
     ${sgs.length ? `<div class="signup-list">${signupRows}</div>` : ''}
     <div class="item-actions">
-      ${full ? '' : `<button class="btn btn-primary btn-sm" onclick="showSignupForm('${item.id}')">Sign up</button>`}
+      ${full ? '' : `<button class="btn btn-primary" onclick="showSignupForm('${item.id}')">Sign up</button>`}
       ${isOrg ? `<button class="btn btn-ghost btn-sm" onclick="showEditItem('${item.id}')">✏️ Edit</button>
                  <button class="btn btn-danger btn-sm" onclick="confirmDeleteItem('${item.id}')">🗑</button>` : ''}
     </div>
@@ -393,6 +415,21 @@ function renderItemCard(a, item) {
 
 // ── Cancel page ────────────────────────────────────────────────
 function renderCancelPage() {
+  if (cancelState === 'confirm' || cancelState === 'working') {
+    return `<div class="cancel-page">
+      <h1>Cancel your sign-up?</h1>
+      <p>This frees up your spot for another family.</p>
+      <button class="btn btn-danger btn-lg" id="cancel-go" onclick="confirmCancelToken()" ${cancelState === 'working' ? 'disabled' : ''}>${cancelState === 'working' ? 'Cancelling…' : 'Yes, cancel my spot'}</button>
+      <div style="margin-top:14px"><a class="btn btn-ghost" href="diveregister.html">Keep it</a></div>
+    </div>`;
+  }
+  if (cancelState === 'error') {
+    return `<div class="cancel-page">
+      <h1>Something went wrong</h1>
+      <p>We couldn't cancel that sign-up. Please try again.</p>
+      <button class="btn btn-primary" onclick="confirmCancelToken()">Try again</button>
+    </div>`;
+  }
   return `<div class="cancel-page">
     <h1>Sign-up cancelled</h1>
     <p>Your spot has been removed. See you next time!</p>
@@ -652,45 +689,52 @@ function showSignupForm(itemId) {
   const item = (items[currentActivity.id] || []).find(i => i.id === itemId);
   if (!item) return;
   const left = spotsLeft(item);
-  const savedName = localStorage.getItem('su_name') || '';
-  const savedEmail = localStorage.getItem('su_email') || '';
+  let savedName = '', savedEmail = '';
+  try { savedName = localStorage.getItem('su_name') || ''; savedEmail = localStorage.getItem('su_email') || ''; } catch {}
   const needsQty = item.spots_needed > 1;
 
   openModal(`
-    <h2>Sign up for "${esc(item.name)}"</h2>
-    <div class="form-group">
-      <label class="form-label">Your name *</label>
-      <input class="form-input" id="sf-name" value="${esc(savedName)}" placeholder="First & last name" autocomplete="name">
-    </div>
-    <div class="form-group">
-      <label class="form-label">Email <span style="color:var(--muted)">(optional — for confirmation)</span></label>
-      <input type="email" class="form-input" id="sf-email" value="${esc(savedEmail)}" placeholder="your@email.com" autocomplete="email">
-    </div>
-    ${needsQty ? `<div class="form-group" style="max-width:120px">
-      <label class="form-label">How many spots? (max ${left})</label>
-      <input type="number" class="form-input" id="sf-qty" value="1" min="1" max="${left}">
-    </div>` : ''}
-    <div class="form-group">
-      <label class="form-label">Note <span style="color:var(--muted)">(optional)</span></label>
-      <input class="form-input" id="sf-note" placeholder="e.g. gluten-free, arriving at 8am">
-    </div>
-    <div class="error-msg" id="sf-err"></div>
-    <div class="modal-actions">
-      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
-      <button class="btn btn-primary" onclick="submitSignup('${itemId}', ${needsQty})">Sign up</button>
-    </div>
+    <h2>${esc(item.name)}</h2>
+    <p class="su-sub">${esc(currentActivity.title)}${currentActivity.date ? ' · ' + fmtDate(currentActivity.date) : ''}</p>
+    <form onsubmit="return submitSignup(event,'${itemId}',${needsQty})" novalidate>
+      <div class="form-group">
+        <label class="form-label" for="sf-name">Your name</label>
+        <input class="form-input" id="sf-name" value="${esc(savedName)}" placeholder="First & last name" autocomplete="name" enterkeyhint="next">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="sf-email">Email <span style="color:var(--muted)">(optional — we'll send a confirmation and a cancel link)</span></label>
+        <input type="email" class="form-input" id="sf-email" value="${esc(savedEmail)}" placeholder="you@email.com" autocomplete="email" inputmode="email" enterkeyhint="done">
+      </div>
+      ${needsQty ? `<div class="form-group" style="max-width:140px">
+        <label class="form-label" for="sf-qty">How many? (${left} left)</label>
+        <input type="number" class="form-input" id="sf-qty" value="1" min="1" max="${left}" inputmode="numeric">
+      </div>` : ''}
+      <details class="note-toggle"><summary>+ Add a note</summary>
+        <input class="form-input" id="sf-note" placeholder="e.g. gluten-free, arriving at 8am">
+      </details>
+      <div class="error-msg" id="sf-err" role="alert"></div>
+      <div class="modal-actions" style="margin-top:8px">
+        <button type="button" class="btn btn-ghost btn-lg" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary btn-lg" id="sf-go">Sign me up</button>
+      </div>
+    </form>
   `);
-  setTimeout(() => document.getElementById('sf-name')?.focus(), 50);
+  setTimeout(() => { const el = document.getElementById(savedName ? 'sf-go' : 'sf-name'); if (el) el.focus(); }, 50);
 }
 
-async function submitSignup(itemId, hasQty) {
+async function submitSignup(e, itemId, hasQty) {
+  if (e) e.preventDefault();
+  const err   = document.getElementById('sf-err');
+  const go    = document.getElementById('sf-go');
   const name  = document.getElementById('sf-name').value.trim();
   const email = document.getElementById('sf-email').value.trim();
   const qty   = hasQty ? parseInt(document.getElementById('sf-qty').value, 10) : 1;
-  const note  = document.getElementById('sf-note').value.trim();
-  if (!name) { document.getElementById('sf-err').textContent = 'Please enter your name'; return; }
-  if (hasQty && (!Number.isFinite(qty) || qty < 1)) { document.getElementById('sf-err').textContent = 'Invalid quantity'; return; }
+  const note  = (document.getElementById('sf-note')?.value || '').trim();
+  if (!name) { err.textContent = 'Please enter your name'; return false; }
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = 'That email doesn\'t look right'; return false; }
+  if (hasQty && (!Number.isFinite(qty) || qty < 1)) { err.textContent = 'Invalid quantity'; return false; }
 
+  go.disabled = true; go.textContent = 'Signing up…'; err.textContent = '';
   try {
     const { signup } = await api('create_signup', { item_id: itemId, name, email: email || null, qty, note: note || null });
     try {
@@ -700,13 +744,22 @@ async function submitSignup(itemId, hasQty) {
       tokens[signup.id] = signup.edit_token;
       localStorage.setItem('su_tokens', JSON.stringify(tokens));
     } catch {}
-    closeModal();
+    const item = (items[currentActivity.id] || []).find(i => i.id === itemId);
     await loadAll();
     renderApp();
-    toast('✅ You\'re signed up!');
-  } catch (err) {
-    document.getElementById('sf-err').textContent = err.message;
+    openModal(`<div class="done-box">
+      <div class="check">✅</div>
+      <h2 style="margin-bottom:4px">You're signed up!</h2>
+      <p><strong style="color:var(--text)">${esc(item?.name || '')}</strong><br>${esc(currentActivity?.title || '')}</p>
+      <p>${email ? `A confirmation is on its way to ${esc(email)}.` : 'You can remove your spot any time from this device using the ✕ next to your name.'}</p>
+      <div class="modal-actions" style="justify-content:center"><button class="btn btn-primary btn-lg" onclick="closeModal()">Done</button></div>
+    </div>`);
+  } catch (ex) {
+    err.textContent = ex.message;
+    go.disabled = false; go.textContent = 'Sign me up';
+    if (/spot/i.test(ex.message)) { try { await loadAll(); renderApp(); } catch {} }
   }
+  return false;
 }
 
 function getMyToken(signupId) {
@@ -716,9 +769,10 @@ function getMyToken(signupId) {
   } catch { return null; }
 }
 
-async function removeSignup(signupId, editToken) {
-  const isOwnToken = getMyToken(signupId) === editToken;
-  if (!isOrg && !isOwnToken) return;
+async function removeSignup(signupId) {
+  const editToken = getMyToken(signupId);
+  if (!isOrg && !editToken) return;
+  if (!isOrg && !confirm('Remove your sign-up?')) return;
   try {
     if (isOrg) {
       await api('delete_signup', { id: signupId });
@@ -774,26 +828,60 @@ function copySummary() {
 }
 
 // ── Navigation ─────────────────────────────────────────────────
-function openActivity(id) {
+function pageUrl(id) { return location.origin + location.pathname + (id ? '?a=' + encodeURIComponent(id) : ''); }
+
+function openActivity(id, mode = 'push') {
   currentActivity = activities.find(a => a.id === id) || null;
+  if (!currentActivity) { goHome(mode === 'push' ? 'push' : 'replace'); return; }
   view = 'activity';
+  try { history[mode === 'push' ? 'pushState' : 'replaceState']({ a: id }, '', pageUrl(id)); } catch {}
   renderApp();
   window.scrollTo(0, 0);
 }
 
-function goHome() {
+function goHome(mode = 'push') {
   currentActivity = null;
   view = 'home';
+  try { history[mode === 'push' ? 'pushState' : 'replaceState']({}, '', pageUrl()); } catch {}
   renderApp();
   window.scrollTo(0, 0);
 }
 
-// ── URL-based cancel ───────────────────────────────────────────
-async function handleCancelToken(token) {
-  try {
-    await api('cancel_signup', { edit_token: token });
-  } catch {}
+window.addEventListener('popstate', () => {
+  if (view === 'cancel') return;
+  const id = new URLSearchParams(location.search).get('a');
+  const act = id && activities.find(a => a.id === id);
+  if (act) { currentActivity = act; view = 'activity'; } else { currentActivity = null; view = 'home'; }
+  renderApp();
+});
+
+async function shareActivity() {
+  const url = pageUrl(currentActivity.id);
+  const title = currentActivity.title;
+  if (navigator.share) {
+    try { await navigator.share({ title, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(url); toast('Link copied'); }
+  catch { toast(url, 6000); }
+}
+
+// ── URL-based cancel (confirm first so email link scanners can't cancel) ──
+function handleCancelToken(token) {
+  cancelToken = token;
+  cancelState = 'confirm';
   view = 'cancel';
+  renderApp();
+}
+
+async function confirmCancelToken() {
+  cancelState = 'working';
+  renderApp();
+  try {
+    await api('cancel_signup', { edit_token: cancelToken });
+    cancelState = 'done';
+  } catch {
+    cancelState = 'error';
+  }
   renderApp();
 }
 
@@ -804,9 +892,9 @@ async function init() {
 
   // Handle ?cancel= without requiring auth
   const params = new URLSearchParams(location.search);
-  const cancelToken = params.get('cancel');
-  if (cancelToken) {
-    await handleCancelToken(cancelToken);
+  const cancelParam = params.get('cancel');
+  if (cancelParam) {
+    handleCancelToken(cancelParam);
     return;
   }
 
@@ -826,7 +914,11 @@ async function init() {
 
   try {
     await loadAll();
-    renderApp();
+    const wanted = params.get('a');
+    const upcoming = activities.filter(a => !isPast(a));
+    if (wanted && activities.some(a => a.id === wanted)) openActivity(wanted, 'replace');
+    else if (!isOrg && upcoming.length === 1) openActivity(upcoming[0].id, 'replace');
+    else renderApp();
   } catch (err) {
     document.getElementById('app').innerHTML =
       `<div class="empty">Failed to load: ${esc(err.message)}</div>`;
