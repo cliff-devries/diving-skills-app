@@ -95,6 +95,10 @@ main{max-width:720px;margin:0 auto;padding:18px 20px calc(40px + env(safe-area-i
 .roll-head .rh-bar{width:6px;align-self:stretch;border-radius:4px;flex:none}
 .roll-head h2{margin:0;font-size:1.375rem;line-height:1.2}
 .roll-head .mute{font-size:13px;margin-top:2px}
+.rwrap{position:relative;overflow:hidden;border-radius:12px;margin-bottom:6px;background:var(--A)}
+.rwrap .sdel{position:absolute;right:0;top:0;bottom:0;width:110px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px}
+.rwrap .rrow{position:relative;margin-bottom:0;touch-action:pan-y;transition:transform .18s}
+.rwrap .rrow.drag{transition:none}
 .rrow{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:8px 10px;margin-bottom:6px}
 .rrow .who{flex:1;min-width:0}
 .rrow .who .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
@@ -429,6 +433,27 @@ function rollClear(){
   for(const r of Object.values(S.records)){if(r.date===ui.date&&r.groupId===ui.groupId&&hasMark(r)){r.status='';r.flags=[];r.practice='';r.note='';r.updatedAt=t}}
   save();toast('Attendance cleared');goAttendToday();
 }
+function removeFromClass(did,makeup){
+  const d=dvr(did);if(!d)return;
+  if(makeup){draftSet(did,{status:'',flags:[],practice:'',note:''});render();return}
+  if(!confirm(`Remove ${d.name} from this class? They will no longer show as present or absent. Past attendance is kept.`)){render();return}
+  const t=nowISO();
+  d.groupIds=d.groupIds.filter(g=>g!==ui.groupId);d.updatedAt=t;
+  if(ui.draft)delete ui.draft.recs[did];
+  const r=rec(ui.date,ui.groupId,did);if(r&&hasMark(r)){r.status='';r.flags=[];r.practice='';r.note='';r.updatedAt=t}
+  save();toast(`${d.name} removed from this class`);render();
+}
+(function(){
+  let sx=0,sy=0,row=null,dx=0,lock=false;
+  const root=document.getElementById('app')||document.body;
+  root.addEventListener('touchstart',e=>{const r=e.target.closest('.rwrap .rrow');if(!r||e.target.closest('button')){row=null;return}row=r;sx=e.touches[0].clientX;sy=e.touches[0].clientY;dx=0;lock=false},{passive:true});
+  root.addEventListener('touchmove',e=>{if(!row)return;const x=e.touches[0].clientX-sx,y=e.touches[0].clientY-sy;
+    if(!lock){if(Math.abs(y)>Math.abs(x)&&Math.abs(y)>8){row=null;return}if(Math.abs(x)>10&&Math.abs(x)>Math.abs(y))lock=true}
+    if(lock){dx=Math.min(0,x);row.classList.add('drag');row.style.transform=`translateX(${Math.max(dx,-110)}px)`}},{passive:true});
+  root.addEventListener('touchend',()=>{if(!row)return;const r=row;row=null;r.classList.remove('drag');
+    if(lock&&dx<-80){const w=r.closest('.rwrap');r.style.transform='translateX(-110px)';removeFromClass(w.dataset.id,w.dataset.makeup==='1')}
+    else r.style.transform=''});
+})();
 function rollCancel(){if(ui.draft?.dirty&&!confirm('Discard the attendance changes for this class?'))return;goAttendToday()}
 function setDetail(date,g,d,{status,practice,note}){
   const k=rkey(date,g,d),r=S.records[k]||{id:k,date,groupId:g,diverId:d,status:'',note:''};
@@ -676,16 +701,17 @@ function vRoll(){
   const sn=ui.draft.note!==undefined?ui.draft.note:S.sessions[`${ui.date}|${g.id}`]?.note;
   const sub=[fmtDate(ui.date),g.startTime?fmtTime12(g.startTime):''].filter(Boolean).join(' · ');
   let h=`<div class="roll-head"><div class="rh-bar" style="background:${g.color}"></div><div class="grow"><h2>${esc(g.name)}</h2><div class="mute">${esc(sub)}${g.info?' · '+esc(g.info):''}</div></div></div>
-    <div class="chips">${ORDER.filter(s=>s==='P'||s==='A'||c[s]).map(s=>`<div class="chip"><b style="color:var(--${s})">${c[s]}</b><span>${STATUS[s]}</span></div>`).join('')}</div>`;
+    <div class="chips">${ORDER.filter(s=>s==='P'||s==='A'||c[s]).map(s=>`<div class="chip"><b style="color:var(--${s})">${c[s]}</b><span>${STATUS[s]}</span></div>`).join('')}</div>
+    ${list.length?'<div class="mute noprint" style="font-size:12px;margin:-4px 0 8px">Swipe a diver left to remove them from this class.</div>':''}`;
   if(!list.length)h+=`<div class="empty">No divers in this class yet.<br>Add students from Classes → Edit.</div>`;
   h+=list.map(({d,makeup})=>{const r=rollRec(d.id)||{},st=r.status||(makeup?'':'A');
     const sym=st==='P'?'✓':st==='A'?'✕':'';
     const mk=marks(r),tags=(makeup?`<span class="tg mk">Makeup · today only</span>`:'');
-    return `<div class="rrow">
+    return `<div class="rwrap" data-id="${d.id}" data-makeup="${makeup?1:0}"><div class="sdel">${makeup?'Remove':'Remove from class'}</div><div class="rrow">
       <div class="who"><div class="nm">${esc(d.name)}</div>${tags?`<div class="tags">${tags}</div>`:''}${mk?`<div class="mk-row">${mk}</div>`:''}</div>
       <button class="more ${mk?'has':''}" data-act="roll-more" data-id="${d.id}" aria-label="More options for ${esc(d.name)}">⋯</button>
       <button class="tog ${st}" data-act="roll-toggle" data-id="${d.id}" aria-label="${esc(d.name)}: ${st?STATUS[st]:'unmarked'}${flagText(r)?', '+flagText(r):''} — tap to change">${sym}</button>
-    </div>`}).join('');
+    </div></div>`}).join('');
   h+=`<div class="noprint" style="margin-top:14px"><label class="f" style="margin-top:0">Makeup / visiting diver</label>
     <div class="adder" id="roll-adder"><input class="in" placeholder="＋ Add a diver to this practice only…" autocomplete="off"><div class="adder-res"></div></div>
     <div class="mute" style="font-size:12px">Adds them to today's attendance for this class without changing the class roster.</div>
@@ -916,7 +942,7 @@ const A={
    save();closeModal();if(!id){ui.stack=[];ui.view='home'}render()},
  'group-archive':el=>{if(!confirm('Archive this class? History is kept.'))return;const g=grp(el.dataset.id);g.archived=true;g.updatedAt=nowISO();save();closeModal();ui.stack=[];ui.view='home';render()},
 
- 'remove-diver':el=>{const d=dvr(el.dataset.id);if(!confirm(`Remove ${d.name} from this class? Past attendance is kept.`))return;d.groupIds=d.groupIds.filter(g=>g!==ui.groupId);if(!d.groupIds.length)d.active=false;d.updatedAt=nowISO();save();render()},
+ 'remove-diver':el=>{const d=dvr(el.dataset.id);if(!confirm(`Remove ${d.name} from this class? Past attendance is kept.`))return;d.groupIds=d.groupIds.filter(g=>g!==ui.groupId);d.updatedAt=nowISO();save();render()},
 
  'rep-type':el=>{ui.rep.type=el.dataset.rtype;render()},
  'rep-from':el=>{ui.rep.from=el.value;render()},
@@ -1054,7 +1080,7 @@ document.addEventListener('change',e=>{
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
-console.info('[DiveAttendance] build 2026-12-09g logo');
+console.info('[DiveAttendance] build 2026-12-09h swipe-remove');
 async function currentToken(force){
   try{
     const c=window.supabaseClient;
