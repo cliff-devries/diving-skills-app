@@ -1031,7 +1031,7 @@ let visibleCount = 100;
 let resultsGroup = 'source';
 let stageHistoryAll = null;
 const DEFAULT_SOURCES = ['Web Form', 'Email', 'Phone'];
-const filters = { search: '', stage: 'open', source: '', location: '', coach: '', archived: false, due: false, sort: 'newest' };
+const filters = { search: '', stage: '', source: '', location: '', coach: '', archived: false, due: false, sort: 'newest' };
 let services = [];
 let servicesAvailable = false;
 let activitiesAll = null;
@@ -1261,7 +1261,7 @@ function renderKanbanStats(today) {
   const droppedThisMonth = leads.filter(l => l.stage === 'dropped' && l.updated_at && localDateStr(new Date(l.updated_at)).slice(0, 7) === monthPrefix).length;
 
   document.getElementById('kb-stats').innerHTML = `
-    <button class="kb-stat" onclick="applyStatFilter('open')"><b>${active}</b> active leads</button>
+    <button class="kb-stat" onclick="applyStatFilter('')"><b>${active}</b> active leads</button>
     <button class="kb-stat ${needsFollowUp ? 'warn' : ''}" onclick="applyStatFilter('due')"><b>${needsFollowUp}</b> follow-ups due</button>
     <span class="kb-stat" style="cursor:default"><b>${trials}</b> trials this week</span>
     <button class="kb-stat" onclick="goToView('newthismonth')"><b>${newThisMonth}</b> new this month</button>
@@ -1409,7 +1409,7 @@ function fillSelect(id, firstLabel, values, current) {
 
 function renderFilterOptions() {
   const stageSel = document.getElementById('f-stage');
-  stageSel.innerHTML = `<option value="open">Open pipeline (1–3)</option><option value="">All stages</option>` +
+  stageSel.innerHTML = `<option value="">All stages</option>` +
     STAGES.map(s => `<option value="${s.key}">${esc(s.code + ' · ' + s.label)}</option>`).join('');
   stageSel.value = filters.stage;
   document.getElementById('f-archived').checked = filters.archived;
@@ -1429,7 +1429,6 @@ function renderFilterOptions() {
 }
 
 function onFilterChange() {
-  const prevArchived = filters.archived;
   filters.search   = document.getElementById('f-search').value;
   filters.stage    = document.getElementById('f-stage').value;
   filters.source   = document.getElementById('f-source').value;
@@ -1438,10 +1437,8 @@ function onFilterChange() {
   filters.archived = document.getElementById('f-archived').checked;
   filters.sort     = document.getElementById('f-sort').value;
   filters.due      = false;
-  // Picking an archived stage implies showing archived; switching archived
-  // on while on "Open pipeline" (which can never include them) widens it.
+  // Picking an archived stage implies showing archived.
   if (ARCHIVED_STAGES.has(filters.stage)) filters.archived = true;
-  if (filters.archived && !prevArchived && filters.stage === 'open') filters.stage = '';
   if (!filters.archived && ARCHIVED_STAGES.has(filters.stage)) filters.stage = '';
   syncControlValues();
   visibleCount = 100;
@@ -1454,7 +1451,7 @@ function filteredLeads() {
   const out = leads.filter(l => {
     if (filters.due && !isFollowUpDue(l, today)) return false;
     if (!filters.archived && ARCHIVED_STAGES.has(l.stage)) return false;
-    if (filters.stage === 'open' ? !OPEN_STAGES.has(l.stage) : (filters.stage && l.stage !== filters.stage)) return false;
+    if (filters.stage && l.stage !== filters.stage) return false;
     if (filters.coach === 'none' ? l.assigned_coach_id : (filters.coach && l.assigned_coach_id !== filters.coach)) return false;
     if (filters.source && sourceCategory(l.source) !== filters.source) return false;
     if (filters.location && (l.diving_location || '') !== filters.location) return false;
