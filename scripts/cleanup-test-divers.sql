@@ -69,7 +69,6 @@ BEGIN
   DELETE FROM skill_completions     WHERE diver_id = ANY (v_ids);
   DELETE FROM skill_test_attempts   WHERE diver_id = ANY (v_ids);
   DELETE FROM level_completions     WHERE diver_id = ANY (v_ids);
-  DELETE FROM skill_ratings         WHERE diver_id = ANY (v_ids);
   DELETE FROM crm_leads WHERE id = ANY (v_leads);
   DELETE FROM profiles  WHERE id = ANY (v_ids);
 
