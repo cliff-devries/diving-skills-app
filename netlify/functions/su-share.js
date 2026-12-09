@@ -3,7 +3,6 @@
 // scripts), so the pasted link shows the event's title, date and open spots; people
 // are then forwarded straight to the sign-up page.
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMOJI = { practice: '🤸', competition: '🏆', event: '🎉' };
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
@@ -17,15 +16,19 @@ const page = (code, headers, body) => ({
 exports.handler = async (event) => {
   const siteUrl = (process.env.URL || 'https://divedrills.com').replace(/\/+$/, '');
   const origin = event.headers?.host ? `https://${event.headers.host}` : siteUrl;
-  const id = String(event.queryStringParameters?.id || '').trim().replace(/\/+$/, '');
-  const go = id && UUID.test(id) ? `/dive-signup?a=${id}` : '/dive-signup';
+  // The id comes from the original /s/<id> path (Netlify keeps it on rewrites); the
+  // ?id= query is a backup. Search for the UUID itself so stray slashes, tracking
+  // params or encoding added by messaging apps can't hide it.
+  const haystack = decodeURIComponent([event.path, event.rawUrl, event.queryStringParameters?.id].filter(Boolean).join(' ').replace(/%(?![0-9a-f]{2})/gi, '%25'));
+  const id = (haystack.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i) || [''])[0].toLowerCase();
+  const go = id ? `/dive-signup?a=${id}` : '/dive-signup';
 
   let title = 'Dive Sign-Up';
   let desc = 'Sign up for practices, competitions and events with Upstate Diving. No account needed.';
 
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (url && key && UUID.test(id)) {
+  if (url && key && id) {
     try {
       const base = url.replace(/\/+$/, '') + '/rest/v1';
       const h = { apikey: key, Authorization: `Bearer ${key}` };
@@ -59,7 +62,7 @@ exports.handler = async (event) => {
     }
   }
 
-  const shareUrl = UUID.test(id) ? `${origin}/s/${id}` : `${origin}/dive-signup`;
+  const shareUrl = id ? `${origin}/s/${id}` : `${origin}/dive-signup`;
   const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">

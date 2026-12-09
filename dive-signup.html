@@ -99,8 +99,13 @@ body::before{
 .item-pill.full{background:rgba(229,57,53,.12);color:var(--danger)}
 .item-desc{font-size:.82rem;color:var(--muted);margin-bottom:10px}
 .item-prog{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.item-prog .prog-bar{flex:1}
 .item-prog .prog-label{display:inline;margin-top:0}
 .item-card{--kc:var(--accent)}
+.sign-head{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:22px 0 2px;padding-top:16px;border-top:2px solid var(--kc)}
+.act-header .item-card{background:none;border:none;border-top:1px solid var(--border);border-radius:0;padding:16px 0 4px;margin:0}
+.act-header .item-card:first-of-type{border-top:none}
+.act-header .item-card .item-actions{margin-bottom:12px}
 .signup-list{margin-bottom:10px}
 .signup-row{
   display:flex;align-items:center;justify-content:space-between;
@@ -417,8 +422,9 @@ function renderActivityDetail() {
         <button class="btn btn-ghost btn-sm" onclick="showSummary()">📋 Who's bringing what</button>
         <button class="btn btn-danger btn-sm" onclick="confirmDeleteActivity()">🗑 Delete</button>
       </div>` : ''}
+      <div class="sign-head">Sign up</div>
+      ${itemCards}
     </div>
-    ${itemCards}
   `;
 }
 
