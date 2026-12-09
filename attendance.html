@@ -1067,7 +1067,7 @@ document.addEventListener('change',async e=>{
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
-console.info('[DiveAttendance] build 2026-12-09a');
+console.info('[DiveAttendance] build 2026-12-09b');
 async function currentToken(force){
   try{
     const c=window.supabaseClient;
@@ -1156,7 +1156,19 @@ async function syncNow(manual){
     for(const r of await pull('att_records')){const sv=iso(r.updated_at),u=edited(r);newest=sv>newest?sv:newest;const l=S.records[r.id];if(!l||u>(l.updatedAt||'')){pulledN++;S.records[r.id]=norm({id:r.id,date:r.date,groupId:r.group_id,diverId:r.diver_id,flags:r.flags||[],status:r.status,practice:r.practice||'',note:r.note,updatedAt:u})}}
     for(const s of await pull('att_sessions')){const sv=iso(s.updated_at),u=edited(s);newest=sv>newest?sv:newest;const l=S.sessions[s.id];if(!l||u>(l.updatedAt||'')){pulledN++;S.sessions[s.id]={note:s.note,updatedAt:u}}}
     S.sync.lastPull=newest;
-    let nm=0;try{await loadDDRoster(true);nm=applyLiveNames()}catch(e){}
+    let gone=0;
+    try{
+      const ids=await syncApi('/rest/v1/att_divers?select=id&limit=5000');
+      if(Array.isArray(ids)&&ids.length){
+        const have=new Set(ids.map(x=>x.id)),drop=new Set(S.divers.filter(d=>!have.has(d.id)&&(d.updatedAt||'')<=cutoff).map(d=>d.id));
+        if(drop.size){
+          S.divers=S.divers.filter(d=>!drop.has(d.id));
+          for(const k of Object.keys(S.records))if(drop.has(S.records[k].diverId))delete S.records[k];
+          gone=drop.size;
+        }
+      }
+    }catch(e){}
+    let nm=gone;try{await loadDDRoster(true);nm+=applyLiveNames()}catch(e){}
     const dd=dedupeDivers()+nm;
     localStorage.setItem(KEY,JSON.stringify(S));setSync('ok');if(manual)toast('Synced');
     const typing=document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
