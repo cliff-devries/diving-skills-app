@@ -162,6 +162,14 @@ body::before{
   border-radius:var(--radius-sm);padding:12px;font:inherit;font-size:1rem;
 }
 .form-input:focus{outline:none;border-color:var(--accent)}
+.ei-head{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:22px 0 10px;padding-top:16px;border-top:1px solid var(--border)}
+.ei-row{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px;margin-bottom:8px}
+.ei-line{display:flex;gap:8px;align-items:center;margin-top:8px}
+.ei-line .ei-spots{width:76px;flex:none}
+.ei-line .ei-desc{flex:1;min-width:0}
+.ei-x{background:none;border:none;color:var(--muted);font-size:1.1rem;cursor:pointer;padding:6px 8px;border-radius:6px}
+.ei-x:hover{color:var(--danger)}
+.ei-note{font-size:.76rem;color:var(--muted);margin-top:6px}
 .form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .chip-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
 .chip{
@@ -388,7 +396,7 @@ function renderActivityDetail() {
 
   const itemCards = its.length
     ? its.map(item => renderItemCard(a, item)).join('')
-    : `<div class="empty" style="padding:30px">${isOrg ? 'No items yet. Add one below.' : 'No items yet.'}</div>`;
+    : `<div class="empty" style="padding:30px">${isOrg ? 'No items yet. Tap Edit to add some.' : 'No items yet.'}</div>`;
 
   return `
     <button class="back-btn" onclick="goHome()">← All activities</button>
@@ -403,15 +411,13 @@ function renderActivityDetail() {
       ${a.notes ? `<div class="notes">${esc(a.notes)}</div>` : ''}
       <div class="act-actions"><button class="btn btn-ghost btn-sm" onclick="shareActivity()">🔗 Share link</button></div>
       ${isOrg ? `<div class="act-actions">
-        <button class="btn btn-ghost btn-sm" onclick="showEditActivity()">✏️ Edit</button>
+        <button class="btn btn-primary btn-sm" onclick="showEditActivity()">✏️ Edit event &amp; sign-ups</button>
         <button class="btn btn-ghost btn-sm" onclick="showCopyActivity()">📄 Copy</button>
-        <button class="btn btn-danger btn-sm" onclick="confirmDeleteActivity()">🗑 Delete</button>
-        <button class="btn btn-ghost btn-sm" onclick="showAddItem()">+ Add item</button>
         <button class="btn btn-ghost btn-sm" onclick="showSummary()">📋 Who's bringing what</button>
+        <button class="btn btn-danger btn-sm" onclick="confirmDeleteActivity()">🗑 Delete</button>
       </div>` : ''}
     </div>
     ${itemCards}
-    ${isOrg ? `<div style="margin-top:12px"><button class="btn btn-ghost" onclick="showAddItem()">+ Add item</button></div>` : ''}
   `;
 }
 
@@ -445,8 +451,6 @@ function renderItemCard(a, item) {
     ${sgs.length ? `<div class="signup-list">${signupRows}</div>` : ''}
     <div class="item-actions">
       ${full ? '' : `<button class="btn btn-primary" onclick="showSignupForm('${item.id}')">Sign up</button>`}
-      ${isOrg ? `<button class="btn btn-ghost btn-sm" onclick="showEditItem('${item.id}')">✏️ Edit</button>
-                 <button class="btn btn-danger btn-sm" onclick="confirmDeleteItem('${item.id}')">🗑</button>` : ''}
     </div>
   </div>`;
 }
@@ -476,8 +480,15 @@ function renderCancelPage() {
 }
 
 // ── Activity CRUD ──────────────────────────────────────────────
+const QUICK_PICKS = [
+  'Pool-deck snacks','Water & sports drinks','Team dinner dish','Carpool driver',
+  'Timer / scorer','Check-in table','Set up & clean up',
+  'Hotel / meal coordinator','Photographer','Fruit & veggie tray',
+];
+let editItems = [];
+
 const ACTIVITY_FORM = (a = {}) => `
-  <h2>${a.id ? 'Edit activity' : 'New activity'}</h2>
+  <h2>${a.id ? 'Edit event & sign-ups' : 'New activity'}</h2>
   <div class="form-group">
     <label class="form-label">Type</label>
     <div class="kind-pick">${Object.entries(KINDS).map(([k, K]) => `<label class="kind-opt" style="--kc:${K.color}"><input type="radio" name="af-kind" value="${k}"${kindOf(a) === k ? ' checked' : ''}><span>${K.emoji} ${K.one}</span></label>`).join('')}</div>
@@ -504,19 +515,93 @@ const ACTIVITY_FORM = (a = {}) => `
     <label class="form-label">Notes</label>
     <textarea class="form-input" id="af-notes" rows="3" placeholder="Any extra info for parents">${esc(a.notes || '')}</textarea>
   </div>
-  <div class="error-msg" id="af-err"></div>
+  <div class="ei-head">Sign-up items</div>
+  <div id="ei-list"></div>
+  <div class="chip-row" style="margin-top:10px">${QUICK_PICKS.map((p, n) =>
+    `<button type="button" class="chip" onclick="addEditItem(QUICK_PICKS[${n}])">+ ${esc(p)}</button>`).join('')}</div>
+  <button type="button" class="btn btn-ghost btn-sm" onclick="addEditItem('')">+ Add item</button>
+  <div class="error-msg" id="af-err" role="alert"></div>
   <div class="modal-actions">
     <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
-    <button class="btn btn-primary" onclick="saveActivity(${a.id ? `'${a.id}'` : 'null'})">${a.id ? 'Save' : 'Create'}</button>
+    <button class="btn btn-primary" id="af-save" onclick="saveActivity(${a.id ? `'${a.id}'` : 'null'})">${a.id ? 'Save' : 'Create'}</button>
   </div>
 `;
 
-function showCreateActivity() { openModal(ACTIVITY_FORM()); }
-function showEditActivity() { openModal(ACTIVITY_FORM(currentActivity)); }
+function renderEditItems() {
+  const list = document.getElementById('ei-list');
+  if (!list) return;
+  list.innerHTML = editItems.map((it, i) => `
+    <div class="ei-row"${it.removed ? ' style="display:none"' : ''}>
+      <input class="form-input ei-name" value="${esc(it.name)}" placeholder="What do you need?">
+      <div class="ei-line">
+        <input type="number" class="form-input ei-spots" value="${esc(it.spots)}" min="${Math.max(1, it.taken)}" max="99" inputmode="numeric" aria-label="Spots needed">
+        <input class="form-input ei-desc" value="${esc(it.description)}" placeholder="Details (optional)">
+        <button type="button" class="ei-x" onclick="removeEditItem(${i})" title="Remove item" aria-label="Remove item">✕</button>
+      </div>
+      ${it.taken ? `<div class="ei-note">${it.taken} already signed up${it.taken ? ' — removing this item deletes those sign-ups' : ''}</div>` : ''}
+    </div>`).join('');
+}
+
+function readEditRows() {
+  document.querySelectorAll('#ei-list .ei-row').forEach((row, i) => {
+    const it = editItems[i];
+    if (!it) return;
+    it.name = row.querySelector('.ei-name').value;
+    it.spots = row.querySelector('.ei-spots').value;
+    it.description = row.querySelector('.ei-desc').value;
+  });
+}
+
+function addEditItem(name) {
+  readEditRows();
+  editItems.push({ id: null, name, description: '', spots: 1, taken: 0, removed: false, orig: null });
+  renderEditItems();
+  const rows = document.querySelectorAll('#ei-list .ei-name');
+  const last = rows[rows.length - 1];
+  if (last) { last.scrollIntoView({ block: 'nearest' }); if (!name) last.focus(); }
+}
+
+function removeEditItem(i) {
+  readEditRows();
+  if (editItems[i].id) editItems[i].removed = true; else editItems.splice(i, 1);
+  renderEditItems();
+}
+
+function openActivityEditor(a) {
+  editItems = a
+    ? (items[a.id] || []).map(it => ({
+        id: it.id, name: it.name, description: it.description || '', spots: it.spots_needed,
+        taken: (signups[it.id] || []).reduce((n, r) => n + (r.qty || 1), 0), removed: false,
+        orig: { name: it.name, description: it.description || '', spots: it.spots_needed },
+      }))
+    : [];
+  openModal(ACTIVITY_FORM(a || {}));
+  renderEditItems();
+}
+
+function showCreateActivity() { openActivityEditor(null); }
+function showEditActivity() { openActivityEditor(currentActivity); }
 
 async function saveActivity(id) {
+  const err = document.getElementById('af-err');
+  readEditRows();
   const title = document.getElementById('af-title').value.trim();
-  if (!title) { document.getElementById('af-err').textContent = 'Title is required'; return; }
+  if (!title) { err.textContent = 'Title is required'; return; }
+
+  const keep = [];
+  for (const it of editItems) {
+    if (it.removed) continue;
+    const name = it.name.trim();
+    const spots = parseInt(it.spots, 10);
+    if (!name) { if (it.id) { err.textContent = 'Every item needs a name — remove it with ✕ instead'; return; } continue; }
+    if (!Number.isFinite(spots) || spots < 1) { err.textContent = `"${name}": spots must be at least 1`; return; }
+    if (spots < it.taken) { err.textContent = `"${name}" already has ${it.taken} signed up — spots can't go below that`; return; }
+    keep.push({ it, name, spots, description: it.description.trim() });
+  }
+  const removed = editItems.filter(it => it.removed);
+  const losing = removed.reduce((n, it) => n + it.taken, 0);
+  if (losing && !confirm(`Removing items will delete ${losing} existing sign-up${losing === 1 ? '' : 's'}. Continue?`)) return;
+
   const payload = {
     title,
     date:      document.getElementById('af-date').value || null,
@@ -525,6 +610,9 @@ async function saveActivity(id) {
     notes:     document.getElementById('af-notes').value.trim() || null,
     kind:      document.querySelector('input[name="af-kind"]:checked')?.value || 'event',
   };
+  const save = document.getElementById('af-save');
+  save.disabled = true; save.textContent = 'Saving…'; err.textContent = '';
+  const created = !id;
   try {
     if (id) {
       await api('update_activity', { id, ...payload });
@@ -532,15 +620,29 @@ async function saveActivity(id) {
       const { activity } = await api('create_activity', payload);
       id = activity.id;
     }
+    for (const it of removed) await api('delete_item', { id: it.id });
+    for (let n = 0; n < keep.length; n++) {
+      const { it, name, spots, description } = keep[n];
+      if (!it.id) {
+        await api('create_item', { activity_id: id, name, description: description || null, spots_needed: spots, sort_order: n });
+      } else if (!it.orig || it.orig.name !== name || it.orig.description !== description || it.orig.spots !== spots) {
+        await api('update_item', { id: it.id, name, description: description || null, spots_needed: spots, sort_order: n });
+      }
+    }
     closeModal();
     await loadAll();
-    if (currentActivity?.id === id) {
-      currentActivity = activities.find(a => a.id === id) || null;
+    if (created) openActivity(id);
+    else { currentActivity = activities.find(a => a.id === id) || null; renderApp(); }
+    toast(created ? 'Activity created' : 'Saved');
+  } catch (ex) {
+    if (created && id) {
+      closeModal();
+      try { await loadAll(); openActivity(id); } catch {}
+      toast('Activity created, but some items failed — tap Edit to check', 5000);
+      return;
     }
-    renderApp();
-    toast(id ? 'Activity saved' : 'Activity created');
-  } catch (err) {
-    document.getElementById('af-err').textContent = err.message;
+    err.textContent = ex.message + (id ? ' — some changes may have been saved; reopen to check.' : '');
+    save.disabled = false; save.textContent = created ? 'Create' : 'Save';
   }
 }
 
@@ -634,98 +736,6 @@ async function doCopyActivity() {
   } catch (err) {
     document.getElementById('ca-err').textContent = err.message;
   }
-}
-
-// ── Item CRUD ──────────────────────────────────────────────────
-const QUICK_PICKS = [
-  'Pool-deck snacks','Water & sports drinks','Team dinner dish','Carpool driver',
-  'Timer / scorer','Check-in table','Set up & clean up',
-  'Hotel / meal coordinator','Photographer','Fruit & veggie tray',
-];
-
-function itemForm(item = {}) {
-  return `
-  <h2>${item.id ? 'Edit item' : 'Add item'}</h2>
-  ${!item.id ? `<div class="chip-row">${QUICK_PICKS.map(p =>
-    `<button class="chip" onclick="pickChip('${esc(p)}')">${esc(p)}</button>`
-  ).join('')}</div>` : ''}
-  <div class="form-group">
-    <label class="form-label">Name *</label>
-    <input class="form-input" id="if-name" value="${esc(item.name || '')}" placeholder="What do you need?">
-  </div>
-  <div class="form-group">
-    <label class="form-label">Description</label>
-    <input class="form-input" id="if-desc" value="${esc(item.description || '')}" placeholder="Optional details">
-  </div>
-  <div class="form-group" style="max-width:120px">
-    <label class="form-label">Spots needed</label>
-    <input type="number" class="form-input" id="if-spots" value="${item.spots_needed || 1}" min="1" max="99">
-  </div>
-  <div class="error-msg" id="if-err"></div>
-  <div class="modal-actions">
-    <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
-    <button class="btn btn-primary" onclick="saveItem(${item.id ? `'${item.id}'` : 'null'})">${item.id ? 'Save' : 'Add'}</button>
-  </div>`;
-}
-
-function pickChip(name) {
-  const el = document.getElementById('if-name');
-  if (el) el.value = name;
-}
-
-function showAddItem() { openModal(itemForm()); }
-function showEditItem(itemId) {
-  const item = (items[currentActivity.id] || []).find(i => i.id === itemId);
-  if (item) openModal(itemForm(item));
-}
-
-async function saveItem(id) {
-  const name = document.getElementById('if-name').value.trim();
-  if (!name) { document.getElementById('if-err').textContent = 'Name is required'; return; }
-  const spots = parseInt(document.getElementById('if-spots').value, 10);
-  if (!Number.isFinite(spots) || spots < 1) { document.getElementById('if-err').textContent = 'Spots must be at least 1'; return; }
-  const payload = {
-    name,
-    description:  document.getElementById('if-desc').value.trim() || null,
-    spots_needed: spots,
-  };
-  try {
-    if (id) {
-      await api('update_item', { id, ...payload });
-    } else {
-      const its = items[currentActivity.id] || [];
-      await api('create_item', { activity_id: currentActivity.id, sort_order: its.length, ...payload });
-    }
-    closeModal();
-    await loadAll();
-    renderApp();
-    toast(id ? 'Item saved' : 'Item added');
-  } catch (err) {
-    document.getElementById('if-err').textContent = err.message;
-  }
-}
-
-function confirmDeleteItem(itemId) {
-  const item = (items[currentActivity.id] || []).find(i => i.id === itemId);
-  if (!item) return;
-  openModal(`
-    <h2>Delete item?</h2>
-    <p style="color:var(--muted);margin-bottom:18px">Remove "${esc(item.name)}" and all its sign-ups?</p>
-    <div class="modal-actions">
-      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
-      <button class="btn btn-danger" onclick="deleteItem('${itemId}')">Yes, delete</button>
-    </div>
-  `);
-}
-
-async function deleteItem(id) {
-  try {
-    await api('delete_item', { id });
-    closeModal();
-    await loadAll();
-    renderApp();
-    toast('Item deleted');
-  } catch (err) { toast('Error: ' + err.message); }
 }
 
 // ── Signup form ────────────────────────────────────────────────
