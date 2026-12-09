@@ -435,15 +435,10 @@ function rollClear(){
   for(const r of Object.values(S.records)){if(r.date===ui.date&&r.groupId===ui.groupId&&hasMark(r)){r.status='';r.flags=[];r.practice='';r.note='';r.updatedAt=t}}
   save();toast('Attendance cleared');goAttendDay();
 }
-function removeFromClass(did,makeup){
+function skipThisPractice(did,makeup){
   const d=dvr(did);if(!d)return;
-  if(makeup){draftSet(did,{status:'',flags:[],practice:'',note:''});render();return}
-  if(!confirm(`Remove ${d.name} from this class? They will no longer show as present or absent. Past attendance is kept.`)){render();return}
-  const t=nowISO();
-  d.groupIds=d.groupIds.filter(g=>g!==ui.groupId);d.updatedAt=t;
-  if(ui.draft)delete ui.draft.recs[did];
-  const r=rec(ui.date,ui.groupId,did);if(r&&hasMark(r)){r.status='';r.flags=[];r.practice='';r.note='';r.updatedAt=t}
-  save();toast(`${d.name} removed from this class`);render();
+  draftSet(did,{status:'',flags:makeup?[]:['skip'],practice:'',note:''});
+  toast(makeup?`${d.name} removed from this practice`:`${d.name} skipped for this practice only — tap Save`);render();
 }
 (function(){
   let sx=0,sy=0,row=null,dx=0,lock=false;
@@ -453,7 +448,7 @@ function removeFromClass(did,makeup){
     if(!lock){if(Math.abs(y)>Math.abs(x)&&Math.abs(y)>8){row=null;return}if(Math.abs(x)>10&&Math.abs(x)>Math.abs(y))lock=true}
     if(lock){dx=Math.min(0,x);row.classList.add('drag');row.parentNode.classList.add('sw');row.style.transform=`translateX(${Math.max(dx,-110)}px)`}},{passive:true});
   root.addEventListener('touchend',()=>{if(!row)return;const r=row;row=null;r.classList.remove('drag');if(!(lock&&dx<-80))setTimeout(()=>r.parentNode&&r.parentNode.classList.remove('sw'),200);
-    if(lock&&dx<-80){const w=r.closest('.rwrap');r.style.transform='translateX(-110px)';removeFromClass(w.dataset.id,w.dataset.makeup==='1')}
+    if(lock&&dx<-80){const w=r.closest('.rwrap');r.style.transform='translateX(-110px)';skipThisPractice(w.dataset.id,w.dataset.makeup==='1')}
     else r.style.transform=''});
 })();
 function rollCancel(){if(ui.draft?.dirty&&!confirm('Discard the attendance changes for this class?'))return;goAttendDay()}
@@ -466,11 +461,12 @@ function setNote(date,g,d,note){
   r.note=note;r.updatedAt=nowISO();S.records[k]=r;save();
 }
 function toast(msg){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--surface-raised);border:1px solid var(--border);color:var(--text);padding:10px 16px;border-radius:99px;z-index:300;font-size:14px';document.body.appendChild(t)}t.textContent=msg;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2200)}
+const isSkipped=r=>!!(r&&!r.status&&(r.flags||[]).includes('skip'));
 const hasMark=r=>!!(r&&(r.status||r.practice||r.note||(r.flags&&r.flags.length)));
 function classDivers(date,gid,get){
   const enrolled=groupDivers(gid),ids=new Set(enrolled.map(d=>d.id));
   const extra=S.divers.filter(d=>!ids.has(d.id)&&hasMark(get(d.id))).sort(byLast);
-  return enrolled.map(d=>({d,makeup:false})).concat(extra.map(d=>({d,makeup:true})));
+  return enrolled.filter(d=>!isSkipped(get(d.id))).map(d=>({d,makeup:false})).concat(extra.map(d=>({d,makeup:true})));
 }
 function countList(list,get){const c={...zeroC(),none:0};for(const {d} of list){const r=get(d.id);if(r&&r.status)tally(c,r);else c.none++}return c}
 function counts(date,gid){const get=id=>rec(date,gid,id);return countList(classDivers(date,gid,get),get)}
@@ -516,7 +512,7 @@ function render(){
     const root=document.getElementById('roll-adder');
     if(root)mountAdder(root,{
       isIn:d=>classDivers(ui.date,ui.groupId,rollRec).some(x=>x.d.id===d.id),
-      onAdd:d=>{d.active=true;draftSet(d.id,{status:'P'});toast(`${d.name} added for this practice`);render()}
+      onAdd:d=>{d.active=true;draftSet(d.id,{status:'P',flags:[]});toast(`${d.name} added for this practice`);render()}
     });
   }
   if(ui.view==='roster'){
@@ -678,7 +674,7 @@ function vAttend(){
   h+=`<div class="h2">${esc(fmtDate(sel))}</div>`;
   if(!showGs.length){h+=`<div class="empty">No classes on ${new Date(sel+'T12:00:00').toLocaleDateString(undefined,{weekday:'long'})}.<br><span class="mute" style="font-size:13px">Repeat days are set in Classes → tap a class.</span></div>`;return h}
   h+=showGs.map(g=>{
-    const c=counts(sel,g.id),marked=c.P+c.A,n=marked+c.none;const enr=groupDivers(g.id).length;
+    const c=counts(sel,g.id),marked=c.P+c.A,n=marked+c.none;const enr=groupDivers(g.id).filter(d=>!isSkipped(rec(sel,g.id,d.id))).length;
     const pct=n?Math.round(marked/n*100):0;
     return `<div class="att-class-row" data-act="attend-class" data-date="${sel}" data-id="${g.id}">
       <div class="dot" style="background:${g.color}"></div>
@@ -704,12 +700,12 @@ function vRoll(){
   const sub=[fmtDate(ui.date),g.startTime?fmtTime12(g.startTime):''].filter(Boolean).join(' · ');
   let h=`<div class="roll-head"><div class="rh-bar" style="background:${g.color}"></div><div class="grow"><h2>${esc(g.name)}</h2><div class="mute">${esc(sub)}${g.info?' · '+esc(g.info):''}</div></div></div>
     <div class="chips">${ORDER.filter(s=>s==='P'||s==='A'||c[s]).map(s=>`<div class="chip"><b style="color:var(--${s})">${c[s]}</b><span>${STATUS[s]}</span></div>`).join('')}</div>
-    ${list.length?'<div class="mute noprint" style="font-size:12px;margin:-4px 0 8px">Swipe a diver left to remove them from this class.</div>':''}`;
+    ${list.length?'<div class="mute noprint" style="font-size:12px;margin:-4px 0 8px">Swipe a diver left to skip them for this practice only.</div>':''}`;
   if(!list.length)h+=`<div class="empty">No divers in this class yet.<br>Add students from Classes → Edit.</div>`;
   h+=list.map(({d,makeup})=>{const r=rollRec(d.id)||{},st=r.status||(makeup?'':'A');
     const sym=st==='P'?'✓':st==='A'?'✕':'';
     const mk=marks(r),tags=(makeup?`<span class="tg mk">Makeup · today only</span>`:'');
-    return `<div class="rwrap" data-id="${d.id}" data-makeup="${makeup?1:0}"><div class="sdel">${makeup?'Remove':'Remove from class'}</div><div class="rrow">
+    return `<div class="rwrap" data-id="${d.id}" data-makeup="${makeup?1:0}"><div class="sdel">${makeup?'Remove':'Skip this practice'}</div><div class="rrow">
       <div class="who"><div class="nm">${esc(d.name)}</div>${tags?`<div class="tags">${tags}</div>`:''}${mk?`<div class="mk-row">${mk}</div>`:''}</div>
       <button class="more ${mk?'has':''}" data-act="roll-more" data-id="${d.id}" aria-label="More options for ${esc(d.name)}">⋯</button>
       <button class="tog ${st}" data-act="roll-toggle" data-id="${d.id}" aria-label="${esc(d.name)}: ${st?STATUS[st]:'unmarked'}${flagText(r)?', '+flagText(r):''} — tap to change">${sym}</button>
@@ -981,7 +977,7 @@ function rollMore(did){
     <label class="f">📝 Note</label>
     <textarea class="in" id="rm-note" rows="2" placeholder="Injury, left early, dive list changes…">${esc(r.note||'')}</textarea>
     <div class="row" style="margin-top:14px;gap:8px"><button class="btn pri grow" id="rm-save">Done</button><button class="btn" data-act="close">Cancel</button></div>
-    ${makeup?`<button class="btn dng" id="rm-remove" style="width:100%;margin-top:10px">Remove ${esc(d.name)} from this practice</button>`:''}`,
+    <button class="btn dng" id="rm-remove" style="width:100%;margin-top:10px">${makeup?`Remove ${esc(d.name)} from this practice`:`Skip this practice (${esc(d.name)} stays in the class)`}</button>`,
   s=>{
     bindResize(s.querySelector('#rm-note'));
     const setSt=v=>{st=v;s.querySelectorAll('.opt[data-g="st"]').forEach(x=>x.classList.toggle('on',x.dataset.v===v))};
@@ -1000,7 +996,7 @@ function rollMore(did){
       draftSet(did,{status:st,flags:FLAGS.map(f=>f.k).filter(k=>fl.includes(k)),practice:pr,note:s.querySelector('#rm-note').value.trim()});
       closeModal();render();
     });
-    s.querySelector('#rm-remove')?.addEventListener('click',()=>{draftSet(did,{status:'',flags:[],practice:'',note:''});closeModal();render()});
+    s.querySelector('#rm-remove')?.addEventListener('click',()=>{closeModal();skipThisPractice(did,makeup)});
   });
 }
 function groupForm(g){
@@ -1082,7 +1078,7 @@ document.addEventListener('change',e=>{
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
-console.info('[DiveAttendance] build 2026-12-09k swipe-shadow-fix');
+console.info('[DiveAttendance] build 2026-12-09l skip-this-practice');
 async function currentToken(force){
   try{
     const c=window.supabaseClient;
