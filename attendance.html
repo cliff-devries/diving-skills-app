@@ -109,6 +109,9 @@ main{max-width:720px;margin:0 auto;padding:18px 20px calc(40px + env(safe-area-i
 @media(min-width:768px){.mk-i .lbl{display:inline}}
 .hist-mk{display:inline-flex;gap:3px;flex-wrap:wrap;margin-left:6px;vertical-align:middle}
 .rrow .tg.mk{color:var(--accent)}
+.dd-logo{display:block;width:120px;max-width:50%;height:auto;margin:0 auto 8px}
+.dd-logo.load{animation:ddpulse 1.4s ease-in-out infinite}
+@keyframes ddpulse{50%{opacity:.45}}
 .roll-foot{position:sticky;bottom:0;z-index:5;display:flex;gap:8px;margin:16px -4px 0;padding:12px 4px calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--border)}
 .rrow .tg.note{font-weight:400;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tog{width:44px;height:44px;border-radius:50%;border:2px solid var(--border);background:var(--surface-raised);color:var(--muted);font-size:20px;font-weight:800;display:grid;place-items:center;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -459,7 +462,7 @@ const NAV_TAB={home:'classes',attend:'attend',roll:'attend',roster:'attend',stud
 const VIEW_LABEL={home:'Attendance',attend:'Attendance',roll:'',roster:'Roster',students:'Students',diver:'',reports:'Report',settings:'Settings'};
 function render(){
   const app=document.getElementById('app'),titlePart=document.getElementById('title-part'),bk=document.getElementById('back');
-  if(!booted){app.innerHTML='<div class="empty"><div style="font-size:48px">🏊</div><p>Loading attendance…</p></div>';updateSyncBadge();return}
+  if(!booted){app.innerHTML='<div class="empty"><img src="assets/icons/diver-icon.svg" alt="DiveDrills" class="dd-logo load"><p>Loading attendance…</p></div>';updateSyncBadge();return}
   const isTop=['home','attend','reports','students','settings'].includes(ui.view);
   bk.style.display=isTop?'none':'grid';
   document.querySelectorAll('.fab').forEach(f=>f.remove());
@@ -543,7 +546,7 @@ function addFab(label,act){const b=document.createElement('button');b.className=
 
 function vHome(){
   const gs=activeGroups();
-  if(!gs.length)return `<div class="empty"><div style="font-size:48px">🏊</div><h2 style="margin:12px 0 8px">Welcome to DiveAttendance</h2>
+  if(!gs.length)return `<div class="empty"><img src="assets/icons/diver-icon.svg" alt="DiveDrills" class="dd-logo"><h2 style="margin:12px 0 8px">Welcome to DiveAttendance</h2>
     <p style="margin-bottom:16px">Create your first class (for example "Tuesday Group A"), then add divers and start taking attendance.</p>
     <button class="btn pri" data-act="add-group">Create a class</button>
     <p class="mute" style="margin-top:24px">After creating a class, tap it to add divers one at a time — DiveDrills divers show up in the search.</p>
@@ -1051,7 +1054,7 @@ document.addEventListener('change',e=>{
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
-console.info('[DiveAttendance] build 2026-12-09f absent-default+clear');
+console.info('[DiveAttendance] build 2026-12-09g logo');
 async function currentToken(force){
   try{
     const c=window.supabaseClient;
