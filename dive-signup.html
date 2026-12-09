@@ -82,8 +82,9 @@ body::before{
 
 /* ── Activity detail ── */
 .act-header{--kc:var(--accent);background:var(--surface);border:2px solid var(--kc);border-radius:var(--radius);padding:20px;margin-bottom:20px}
-.act-header h1{font-size:1.3rem;font-weight:700;margin-bottom:6px}
-.act-header .meta{font-size:.85rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:12px;margin-bottom:8px}
+.act-header h1{font-size:1.5rem;font-weight:800;line-height:1.2;margin-bottom:12px;letter-spacing:-.01em}
+.act-header .meta{font-size:.88rem;color:var(--text);display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.act-header .meta span{background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:4px 12px}
 .act-header .notes{font-size:.88rem;color:var(--muted);border-top:1px solid var(--border);padding-top:10px;margin-top:10px;white-space:pre-wrap}
 .act-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 
@@ -409,7 +410,7 @@ function renderActivityDetail() {
         ${a.location ? `<span>📍 ${esc(a.location)}</span>` : ''}
       </div>
       ${a.notes ? `<div class="notes">${esc(a.notes)}</div>` : ''}
-      <div class="act-actions"><button class="btn btn-ghost btn-sm" onclick="shareActivity()">🔗 Share link</button></div>
+      <div class="act-actions"><button class="btn btn-ghost btn-sm" onclick="shareActivity()">📤 Share sign-up</button></div>
       ${isOrg ? `<div class="act-actions">
         <button class="btn btn-primary btn-sm" onclick="showEditActivity()">✏️ Edit event &amp; sign-ups</button>
         <button class="btn btn-ghost btn-sm" onclick="showCopyActivity()">📄 Copy</button>
@@ -883,6 +884,7 @@ function copySummary() {
 
 // ── Navigation ─────────────────────────────────────────────────
 function pageUrl(id) { return location.origin + location.pathname + (id ? '?a=' + encodeURIComponent(id) : ''); }
+function shareLink(id) { return location.origin + '/s/' + encodeURIComponent(id); }
 
 function openActivity(id, mode = 'push') {
   currentActivity = activities.find(a => a.id === id) || null;
@@ -910,12 +912,15 @@ window.addEventListener('popstate', () => {
 });
 
 async function shareActivity() {
-  const url = pageUrl(currentActivity.id);
-  const title = currentActivity.title;
+  const a = currentActivity;
+  const url = shareLink(a.id);
+  const title = `${KINDS[kindOf(a)].emoji} ${a.title}`;
+  const when = [a.date ? fmtShort(a.date) : '', a.time_text || '', a.location ? '📍 ' + a.location : ''].filter(Boolean).join(' · ');
+  const text = [title, when, 'Sign up here:'].filter(Boolean).join('\n');
   if (navigator.share) {
-    try { await navigator.share({ title, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.share({ title, text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
   }
-  try { await navigator.clipboard.writeText(url); toast('Link copied'); }
+  try { await navigator.clipboard.writeText(text + '\n' + url); toast('Link copied — paste it into a text or email'); }
   catch { toast(url, 6000); }
 }
 

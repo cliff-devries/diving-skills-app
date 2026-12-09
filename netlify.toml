@@ -72,6 +72,12 @@
   to     = "/dive-signup.html"
   status = 200
 
+# Short share link for one activity (rich text-message preview, then forwards to the sign-up page).
+[[redirects]]
+  from   = "/s/*"
+  to     = "/.netlify/functions/su-share?id=:splat"
+  status = 200
+
 # Old name — keep so shared links and confirmation-email cancel links still work.
 [[redirects]]
   from   = "/diveregister"
