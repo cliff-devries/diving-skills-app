@@ -176,6 +176,7 @@ select.in{color-scheme:dark}
 .att-nav-mode.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .att-nav-today{flex:none;border:1px solid var(--accent);background:transparent;color:var(--accent);font-size:.8rem;font-weight:700;padding:5px 10px;border-radius:8px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,color .15s}
 .att-nav-today:hover,.att-nav-today:active{background:var(--accent);color:#fff}
+.att-nav-today:disabled{opacity:.35;cursor:default;pointer-events:none;background:transparent;color:var(--accent)}
 
 /* ---- month calendar ---- */
 .cal-grid{width:100%;border-collapse:collapse;margin:4px 0 2px}
@@ -640,7 +641,7 @@ function vAttend(){
     <button class="att-nav-arr" data-act="attend-prev" aria-label="Previous">‹</button>
     <button class="att-nav-label" data-act="attend-toggle-view">${label}</button>
     <button class="att-nav-arr" data-act="attend-next" aria-label="Next">›</button>
-    ${!isToday2?`<button class="att-nav-today" data-act="attend-today" aria-label="Go to today">Today</button>`:''}
+    <button class="att-nav-today" data-act="attend-today" aria-label="Go to today"${isToday2?' disabled':''}>Today</button>
     <button class="att-nav-mode${isMonth?' on':''}" data-act="attend-toggle-view" aria-label="Toggle month/week view" title="Month view">▦</button>
   </div>`;
   if(isMonth){
@@ -1077,7 +1078,7 @@ document.addEventListener('change',e=>{
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
-console.info('[DiveAttendance] build 2026-12-10g week-scroll');
+console.info('[DiveAttendance] build 2026-12-10h today-btn');
 async function currentToken(force){
   try{
     const c=window.supabaseClient;
