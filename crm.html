@@ -83,9 +83,10 @@
 
     /* ---- Dashboard kanban ---- */
     .dcrm-board-title { font-size: 1.4rem; font-weight: 800; }
-    .kb-search-wrap { margin-bottom: 10px; }
-    .kb-search-wrap input { max-width: 360px; }
-    .kb-stats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .kb-toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+    .kb-search-wrap { flex: 0 1 220px; min-width: 150px; }
+    .kb-search-wrap input { width: 100%; padding: 5px 12px; font-size: 0.78rem; border-radius: 20px; }
+    .kb-stats { display: contents; }
     .kb-stat {
       display: inline-flex; align-items: baseline; gap: 6px; font: inherit; color: var(--text-secondary);
       background: var(--bg-surface); border: 1px solid var(--border); border-radius: 20px;
@@ -341,10 +342,12 @@
       <h1 class="dcrm-board-title">Pipeline</h1>
       <button class="btn btn-primary btn-sm" onclick="openAdd()">+ Add Lead</button>
     </div>
-    <div class="kb-search-wrap">
-      <input type="search" id="kb-search" class="form-input" placeholder="Search contacts…" oninput="renderDashboard()" autocomplete="off">
+    <div class="kb-toolbar">
+      <div class="kb-search-wrap">
+        <input type="search" id="kb-search" class="form-input" placeholder="Search contacts…" oninput="renderDashboard()" autocomplete="off">
+      </div>
+      <div class="kb-stats" id="kb-stats"></div>
     </div>
-    <div class="kb-stats" id="kb-stats"></div>
     <div class="kb-mobile-nav">
       <button class="btn btn-ghost btn-sm" id="kb-prev" onclick="kbStep(-1)">← Prev</button>
       <div class="kb-mobile-title" id="kb-mobile-title"></div>
