@@ -555,20 +555,21 @@ function render(){
       });
     }
   }
-  if(ui.view==='attend'){
-    const zone=document.getElementById('app');
-    let sx=0,sy=0;
-    const onStart=e=>{const t=e.touches?.[0]||e;sx=t.clientX;sy=t.clientY};
-    const onEnd=e=>{
-      const t=e.changedTouches?.[0]||e;
-      const dx=t.clientX-sx,dy=t.clientY-sy;
-      if(Math.abs(dx)<40||Math.abs(dx)<Math.abs(dy)*1.2)return;
-      dx<0?actions['attend-next']():actions['attend-prev']();
-    };
-    zone.addEventListener('touchstart',onStart,{passive:true});
-    zone.addEventListener('touchend',onEnd,{passive:true});
-  }
 }
+(function(){
+  let sx=0,sy=0,ok=false;
+  const zone=document.getElementById('app');
+  zone.addEventListener('touchstart',e=>{
+    const t=e.touches[0];sx=t.clientX;sy=t.clientY;
+    ok=ui.view==='attend'&&!e.target.closest('input,select,textarea');
+  },{passive:true});
+  zone.addEventListener('touchend',e=>{
+    if(!ok)return;ok=false;
+    const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+    if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;
+    dx<0?A['attend-next']():A['attend-prev']();
+  },{passive:true});
+})();
 function addLinkFab(label,href){const a=document.createElement('a');a.className='fab';a.href=href;a.target='_blank';a.rel='noopener';a.textContent=label;a.style.textDecoration='none';document.body.appendChild(a)}
 function addFab(label,act){const b=document.createElement('button');b.className='fab';b.dataset.act=act;b.textContent=label;document.body.appendChild(b)}
 
@@ -1088,7 +1089,7 @@ document.addEventListener('change',e=>{
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
-console.info('[DiveAttendance] build 2026-12-10e month-filter');
+console.info('[DiveAttendance] build 2026-12-10f week-swipe');
 async function currentToken(force){
   try{
     const c=window.supabaseClient;
