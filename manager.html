@@ -14,7 +14,7 @@
       --border:    #2a3344;
       --text:      #e6edf3;
       --muted:     #7d8fa8;
-      --accent:    #03A9F4;   /* DiveManager sky blue */
+      --accent:    #19a8ea;   /* DiveManager sky blue */
       --gold:      #F9A825;   /* 10-year target */
       --green:     #2ecc71;   /* 3-year picture */
       --purple:    #9C27B0;   /* 1-year plan */
@@ -2180,17 +2180,36 @@ async function dcMerge(gi) {
    ══════════════════════════════════════════════════════════ */
 
 let rosterLoaded = false;
+let grpLoaded = false;
+let grpDivers = [];
+let grpClasses = [];
+
+function grpCalcAge(dob) {
+  if (!dob) return '—';
+  const birth = new Date(dob + 'T00:00:00');
+  const today = new Date();
+  let age = today.getFullYear() - birth.getFullYear();
+  const m = today.getMonth() - birth.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
+  return age;
+}
 
 async function initRoster() {
   if (rosterLoaded) { renderRoster(); return; }
   document.getElementById('roster-loading').style.display = 'flex';
   document.getElementById('roster-layout').style.display = 'none';
   if (!grpLoaded) {
-    [grpDivers, grpClasses] = await Promise.all([
-      SupabaseDB.getAllDivers(),
-      SupabaseDB.getClasses(),
-    ]);
-    grpLoaded = true;
+    try {
+      [grpDivers, grpClasses] = await Promise.all([
+        SupabaseDB.getAllDivers(),
+        SupabaseDB.getClasses().catch(e => { console.error('[Roster] getClasses failed:', e); return []; }),
+      ]);
+      grpLoaded = true;
+    } catch (e) {
+      console.error('[Roster] initRoster failed:', e);
+      document.getElementById('roster-loading').innerHTML = '<div style="color:var(--orange)">⚠️ Failed to load roster. Please refresh.</div>';
+      return;
+    }
   }
   rosterLoaded = true;
   const groupSel = document.getElementById('roster-filter-group');
@@ -2337,8 +2356,6 @@ async function saveDiverEdit() {
     SupabaseDB._diversCache = null;
     [grpDivers, grpClasses] = await Promise.all([SupabaseDB.getAllDivers(), SupabaseDB.getClasses()]);
     closeEditDiver();
-    if (grpActive !== null) selectGroup(grpActive);
-    renderGroupNav();
     if (rosterLoaded) renderRoster();
   } catch(e) {
     alertEl.textContent = e.message;
