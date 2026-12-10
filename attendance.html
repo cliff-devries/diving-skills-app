@@ -140,6 +140,7 @@ main{max-width:720px;margin:0 auto;padding:18px 20px calc(40px + env(safe-area-i
 .opt.on[data-v=good]{background:var(--P);border-color:var(--P);color:#0f0f0f}
 .opt.on[data-v=bad]{background:var(--A);border-color:var(--A);color:#fff}
 .seg button{flex:1;border:1.5px solid var(--border);background:var(--surface-raised);border-radius:10px;padding:9px 0;font-weight:700;color:var(--muted)}
+.seg.mo button.on{background:var(--accent);border-color:var(--accent);color:#0f0f0f}
 .seg button[data-s=P].on{background:var(--P);border-color:var(--P);color:#0f0f0f}
 .seg button[data-s=A].on{background:var(--A);border-color:var(--A);color:#fff}
 .seg button[data-s=L].on{background:var(--L);border-color:var(--L);color:#0f0f0f}
@@ -776,9 +777,14 @@ function repTypeTabs(){
   const types=[['daily','Daily'],['student','Student'],['class','Class']];
   return `<div class="rep-tabs noprint">${types.map(([t,l])=>`<button class="rep-tab${ui.rep.type===t?' active':''}" data-act="rep-type" data-rtype="${t}">${l}</button>`).join('')}</div>`;
 }
+function monthRange(off){
+  const n=new Date(),a=new Date(n.getFullYear(),n.getMonth()+off,1),b=new Date(n.getFullYear(),n.getMonth()+off+1,0);
+  return {from:ymd(a),to:ymd(b)};
+}
 function repDateRange(){
-  const {from,to}=ui.rep;
-  return `<div class="card noprint"><div class="row" style="gap:8px"><div class="grow"><label class="f" style="margin-top:0">From</label><input class="in" type="date" value="${from}" data-act="rep-from"></div>
+  const {from,to}=ui.rep,cm=monthRange(0),lm=monthRange(-1);
+  const on=r=>from===r.from&&to===r.to?' on':'';
+  return `<div class="card noprint"><div class="seg mo" style="margin:0 0 10px"><button class="${on(cm).trim()}" data-act="rep-month" data-off="0">Current month</button><button class="${on(lm).trim()}" data-act="rep-month" data-off="-1">Last month</button></div><div class="row" style="gap:8px"><div class="grow"><label class="f" style="margin-top:0">From</label><input class="in" type="date" value="${from}" data-act="rep-from"></div>
     <div class="grow"><label class="f" style="margin-top:0">To</label><input class="in" type="date" value="${to}" data-act="rep-to"></div></div>
     <div class="row" style="margin-top:10px;gap:8px"><button class="btn sm" data-act="rep-csv">⇩ CSV</button><button class="btn sm" data-act="rep-print">🖨 Print</button></div></div>`;
 }
@@ -946,6 +952,7 @@ const A={
  'remove-diver':el=>{const d=dvr(el.dataset.id);if(!confirm(`Remove ${d.name} from this class? Past attendance is kept.`))return;d.groupIds=d.groupIds.filter(g=>g!==ui.groupId);d.updatedAt=nowISO();save();render()},
 
  'rep-type':el=>{ui.rep.type=el.dataset.rtype;render()},
+ 'rep-month':el=>{const r=monthRange(+el.dataset.off);ui.rep.from=r.from;ui.rep.to=r.to;render()},
  'rep-from':el=>{ui.rep.from=el.value;render()},
  'rep-to':el=>{ui.rep.to=el.value;render()},
  'rep-group':el=>{ui.rep.groupId=el.value;render()},
@@ -1081,7 +1088,7 @@ document.addEventListener('change',e=>{
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
-console.info('[DiveAttendance] build 2026-12-10d students-fab');
+console.info('[DiveAttendance] build 2026-12-10e month-filter');
 async function currentToken(force){
   try{
     const c=window.supabaseClient;
