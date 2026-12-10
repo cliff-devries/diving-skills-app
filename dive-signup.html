@@ -208,8 +208,19 @@ body::before{
 .cancel-page h1{font-size:1.5rem;margin-bottom:12px}
 .cancel-page p{color:var(--muted);margin-bottom:20px}
 </style>
+<link rel="stylesheet" href="css/suite-header.css?v=1">
+<style>:root{--ds-accent:#00c9a7;}</style>
 </head>
 <body>
+<header class="ds-header">
+  <div class="ds-bar">
+    <a class="ds-title" href="/dive-signup" onclick="event.preventDefault();goHome()">Dive<span>Sign-Up</span></a>
+    <div class="ds-right" id="su-coach" hidden>
+      <span class="ds-user" id="su-user"></span>
+      <a href="hub.html" class="ds-hub">DiveCentral</a>
+    </div>
+  </div>
+</header>
 <div class="wrap" id="app">
   <div class="empty"><span class="spinner"></span> Loading…</div>
 </div>
@@ -223,6 +234,7 @@ body::before{
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.min.js"></script>
 <script src="js/config.js"></script>
 <script src="js/supabase.js?v=51"></script>
+<script src="js/suite-header.js?v=1"></script>
 <script src="js/auth.js?v=6"></script>
 <script>
 'use strict';
@@ -383,11 +395,6 @@ function renderHome() {
   }).join('');
 
   return `
-    <div class="site-header">
-      ${isOrg ? `<a href="hub.html" style="font-size:.78rem;color:var(--muted);text-decoration:none;display:flex;align-items:center;gap:4px" title="DiveCentral">⬡ DiveCentral</a>` : '<div></div>'}
-      <div class="site-title">Dive<span>Sign-Up</span></div>
-      ${isOrg ? `<div class="org-badge">🔑 Coach</div>` : '<div></div>'}
-    </div>
     ${isOrg ? '' : `<p class="tagline">Pick an event, tap an item, sign up. No account needed.</p>`}
     ${isOrg ? `<div style="margin-bottom:16px"><button class="btn btn-primary" onclick="showCreateActivity()">+ New activity</button></div>` : ''}
     ${sections || `<div class="empty">No upcoming activities yet.${isOrg ? ' Create one above.' : ''}</div>`}
@@ -980,6 +987,8 @@ async function init() {
       const profile = await SupabaseDB.getProfile(session.user.id);
       if (profile && Auth.isCoachOrSuper(profile)) {
         isOrg = true;
+        SuiteHeader.setUser(document.getElementById('su-user'), profile);
+        document.getElementById('su-coach').hidden = false;
         authToken = session.access_token;
       }
     }

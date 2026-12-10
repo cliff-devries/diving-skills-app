@@ -19,22 +19,6 @@ html,body{background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,Bli
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 
-/* ---- top bar (DiveManager style) ---- */
-#topwrap{
-  position:sticky;top:0;z-index:100;
-  background:rgba(13,17,23,.94);
-  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
-  border-bottom:1px solid var(--border);
-}
-#top{
-  height:60px;
-  padding:0 20px;padding-top:env(safe-area-inset-top);
-  display:flex;align-items:center;gap:12px;
-}
-/* wordmark */
-.att-wordmark{font-size:1.45rem;font-weight:800;letter-spacing:-.02em;flex:1;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.att-wordmark .dive{color:var(--text)}
-.att-wordmark .part{color:var(--accent)}
 /* back button — only shown on sub-views */
 .ib{background:transparent;border:0;color:var(--muted);font-size:22px;width:36px;height:36px;border-radius:8px;display:grid;place-items:center;flex:none}
 .ib:hover{background:var(--surface-raised);color:var(--text)}
@@ -47,7 +31,7 @@ button{cursor:pointer}
 
 /* ---- layout ---- */
 main{max-width:720px;margin:0 auto;padding:18px 20px calc(40px + env(safe-area-inset-bottom))}
-@media(max-width:480px){main{padding:14px 14px calc(32px + env(safe-area-inset-bottom))}#top{padding:0 14px;padding-top:env(safe-area-inset-top)}#bnav{padding:0 10px}}
+@media(max-width:480px){main{padding:14px 14px calc(32px + env(safe-area-inset-bottom))}}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px}
 .row{display:flex;align-items:center;gap:10px}
 .grow{flex:1;min-width:0}
@@ -181,29 +165,6 @@ select.in{color-scheme:dark}
 @media(min-width:600px){#modal{align-items:center}#modal .sheet{border-radius:20px}}
 .sheet h3{margin:0 0 10px;font-size:17px}
 
-/* ---- tab nav (DiveManager style) ---- */
-#bnav{
-  display:flex;overflow-x:auto;scrollbar-width:none;gap:2px;
-  padding:0 20px;
-}
-#bnav::-webkit-scrollbar{display:none}
-#bnav button{
-  flex:none;border:0;border-bottom:2px solid transparent;background:transparent;
-  padding:10px 14px 12px;
-  color:var(--muted);font-size:.9rem;font-weight:600;white-space:nowrap;
-  cursor:pointer;transition:color .15s,border-color .15s;
-}
-#bnav button:hover{color:var(--text)}
-#bnav button.active{color:var(--accent);border-bottom-color:var(--accent)}
-
-/* ---- DiveCentral back bar ---- */
-.att-backbar{display:flex;padding:10px 20px;background:var(--surface);border-bottom:1px solid var(--border)}
-.att-backbar a{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.8rem;font-weight:600;text-decoration:none}
-.att-backbar a:hover{color:var(--accent)}
-@media(min-width:768px){.att-backbar{display:none}}
-.hub-link{display:none;flex:none;color:var(--muted);text-decoration:none;font-size:.82rem;font-weight:600;padding:5px 10px;border-radius:6px;border:1px solid var(--border);white-space:nowrap;transition:color .12s,border-color .12s}
-.hub-link:hover{color:var(--text);border-color:var(--muted)}
-@media(min-width:768px){.hub-link{display:inline-block}}
 
 /* ---- Attendance nav row ---- */
 .att-nav{display:flex;align-items:center;gap:4px;padding:10px 0 4px}
@@ -300,21 +261,25 @@ select.in{color-scheme:dark}
 
 /* ---- misc ---- */
 .empty{text-align:center;color:var(--muted);padding:40px 10px}
-@media print{#topwrap,.fab,.noprint{display:none!important}body{background:#fff;color:#000}.card,.diver,.cls{border-color:#ccc}}
+@media print{.fab,.noprint{display:none!important}body{background:#fff;color:#000}.card,.diver,.cls{border-color:#ccc}}
 </style>
+<link rel="stylesheet" href="css/suite-header.css?v=1">
+<style>:root{--ds-accent:var(--accent);--ds-bg:rgba(13,17,23,.95);--ds-line:var(--border);}</style>
+<style>@media(max-width:600px){#sync{position:absolute;right:12px;top:calc(100% + 6px);background-color:#1c2230}}</style>
 </head>
 <body>
 
-<div class="att-backbar"><a href="hub.html">⬡ DiveCentral</a></div>
-
-<header id="topwrap">
-  <div id="top">
+<header class="ds-header" id="topwrap">
+  <div class="ds-bar" id="top">
     <button class="ib" id="back" style="display:none" data-act="back" aria-label="Back">‹</button>
-    <span class="att-wordmark" data-act="home-title" role="button" tabindex="0" style="cursor:pointer" aria-label="Go to today's attendance"><span class="dive">Dive</span><span class="part" id="title-part">Attendance</span></span>
-    <span id="sync" style="display:none"></span>
-    <a href="hub.html" class="hub-link">⬡ DiveCentral</a>
+    <span class="ds-title" data-act="home-title" role="button" tabindex="0" aria-label="Go to today's attendance">Dive<span id="title-part">Attendance</span></span>
+    <div class="ds-right">
+      <span id="sync" style="display:none"></span>
+      <span class="ds-user" id="att-user"></span>
+      <a href="hub.html" class="ds-hub">DiveCentral</a>
+    </div>
   </div>
-  <nav id="bnav" aria-label="Main navigation">
+  <nav class="ds-tabs" id="bnav" aria-label="Main navigation">
     <button data-act="nav-attend">Attendance</button>
     <button data-act="nav-classes">Classes</button>
     <button data-act="nav-students">Students</button>
@@ -328,6 +293,7 @@ select.in{color-scheme:dark}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script>
 <script src="js/supabase.js?v=51"></script>
+<script src="js/suite-header.js?v=1"></script>
 <script src="js/auth.js?v=6"></script>
 <script>
 /* =====================================================================
@@ -1255,6 +1221,7 @@ window.addEventListener('beforeunload',e=>{if(unsentCount()){e.preventDefault();
   /* Use the current coach session for Supabase sync — no extra sign-in required. */
   const profile=await Auth.init(true);
   if(!profile)return; /* Auth.init redirects to login if not signed in */
+  SuiteHeader.setUser(document.getElementById('att-user'),profile);
   if(!Auth.isCoachOrSuper(profile)){window.location.replace('/dashboard.html');return}
   try{
     const {data:{session}}=await window.supabaseClient.auth.getSession();

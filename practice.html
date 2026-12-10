@@ -26,8 +26,8 @@
   --pending-dim:rgba(245,166,35,.12);
   --danger:#e05252;
   --danger-dim:rgba(224,82,82,.12);
-  --nav-width:240px;
-  --nav-bottom-height:62px;
+  --nav-width:0px;
+  --nav-bottom-height:0px;
   --radius-sm:6px;
   --radius-md:10px;
   --radius-lg:16px;
@@ -38,6 +38,7 @@
 *,*::before,*::after{box-sizing:border-box;}
 html{font-size:16px;-webkit-text-size-adjust:100%;}
 body{
+  margin:0;
   font-family:var(--font);
   background:var(--bg-primary);
   color:var(--text-primary);
@@ -49,77 +50,12 @@ h1,h2,h3{font-family:var(--font);font-weight:700;margin:0;color:var(--text-prima
 a{color:var(--accent);text-decoration:none;cursor:pointer;}
 a:hover{text-decoration:underline;}
 button{font-family:inherit;cursor:pointer;}
-#app{display:flex;min-height:100vh;}
+#app{display:flex;min-height:calc(100vh - 105px);}
 
-/* SIDEBAR */
-#sidebar{
-  display:none;
-  position:fixed;top:0;left:0;
-  width:var(--nav-width);height:100vh;
-  background:var(--bg-surface);
-  border-right:1px solid var(--border);
-  flex-direction:column;
-  z-index:100;overflow-y:auto;
-  color:var(--text-secondary);
-}
-@media(min-width:768px){#sidebar{display:flex;}}
-.pp-mobile-backbar{display:flex;padding:10px 20px;background:var(--bg-surface);border-bottom:1px solid var(--border);}
-.pp-mobile-backbar a{display:flex;align-items:center;gap:6px;color:var(--text-secondary);font-size:.8rem;font-weight:600;}
-.pp-mobile-backbar a:hover{color:var(--accent);}
-@media(min-width:768px){.pp-mobile-backbar{display:none;}}
-.brand{display:flex;align-items:center;gap:10px;padding:20px 20px 16px;border-bottom:1px solid var(--border);cursor:pointer;}
-.brand:hover{opacity:.8;}
-.brand-mark{width:1.7rem;height:1.7rem;flex-shrink:0;object-fit:contain;}
-.brand-text{font-size:1.2rem;font-weight:800;color:var(--text-primary);letter-spacing:-.3px;}
-.brand-text span{color:var(--accent);}
-.brand-tagline{font-size:.62rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.8px;margin-top:2px;}
-
-.sidebar-nav{flex:1;padding:8px 0;display:flex;flex-direction:column;}
-.nav-item{
-  display:flex;align-items:center;gap:11px;padding:11px 20px;
-  color:var(--text-secondary);font-size:.875rem;font-weight:500;
-  cursor:pointer;border:none;background:none;width:100%;text-align:left;
-  text-decoration:none;position:relative;transition:var(--transition);white-space:nowrap;
-}
-.nav-item:hover{color:var(--text-primary);background:var(--bg-surface-2);text-decoration:none;}
-.nav-item.active{color:var(--accent);background:var(--accent-dim);}
-.nav-item.active::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent);border-radius:0 2px 2px 0;}
-.nav-item .nav-icon{font-size:1.05rem;width:20px;text-align:center;flex-shrink:0;}
-.nav-item .chev{margin-left:auto;color:var(--text-secondary);font-size:.7rem;}
-.submenu{background:rgba(0,0,0,.18);}
-.submenu .nav-item{padding-left:48px;font-size:.82rem;}
-.addbtn{
-  display:flex;align-items:center;gap:11px;padding:13px 20px;color:var(--text-primary);
-  cursor:pointer;font-weight:700;border-bottom:1px solid var(--border);transition:var(--transition);
-}
-.addbtn:hover{background:var(--bg-surface-2);}
-.addbtn .nav-icon{color:var(--accent);font-size:1.1rem;}
-.sidebar-footer{padding:16px 20px;border-top:1px solid var(--border);flex-shrink:0;}
-.user-info-nav{display:flex;align-items:center;gap:10px;margin-bottom:10px;border-radius:8px;padding:6px;margin:-6px -6px 4px;transition:var(--transition);}
-.user-info-nav:hover{background:var(--bg-surface-2);}
-.user-info-nav:hover .user-name-nav{color:var(--accent);}
 .avatar-sm{width:34px;height:34px;border-radius:50%;background:var(--bg-surface-2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;color:var(--accent);flex-shrink:0;}
-.user-name-nav{font-size:.85rem;font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.user-role-nav{font-size:.68rem;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-
-/* BOTTOM NAV (mobile) */
-.bottom-nav{
-  display:flex;position:fixed;bottom:0;left:0;right:0;height:var(--nav-bottom-height);
-  background:var(--bg-surface);border-top:1px solid var(--border);z-index:100;padding:0 4px;
-}
-@media(min-width:768px){.bottom-nav{display:none;}}
-.bottom-nav-item{
-  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
-  color:var(--text-secondary);font-size:.6rem;font-weight:500;cursor:pointer;transition:var(--transition);
-  border:none;background:none;padding:8px 2px;
-}
-.bottom-nav-item:hover,.bottom-nav-item.active{color:var(--accent);}
-.bottom-nav-item .nav-icon{font-size:1.25rem;line-height:1;}
-.bottom-nav-avatar{width:22px;height:22px;border-radius:50%;background:var(--accent);color:#000;display:flex;align-items:center;justify-content:center;font-size:.6rem;font-weight:700;}
 
 /* MAIN */
 #mainWrap{flex:1;min-width:0;display:flex;flex-direction:column;}
-@media(min-width:768px){#mainWrap{margin-left:var(--nav-width);}}
 #content{padding:24px 20px calc(var(--nav-bottom-height) + 28px);max-width:1500px;width:100%;margin:0 auto;}
 @media(min-width:768px){#content{padding:36px 40px;}}
 .pagehead{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px;}
@@ -420,7 +356,7 @@ tbody tr:hover{background:var(--bg-surface-2);}
 .pp-divider{border-top:1px solid var(--border);margin:36px 0 24px;}
 
 /* ============ SHARED PLAN VIEW (#/view/:id) — light theme, no app chrome ============ */
-body.view-mode #sidebar,body.view-mode #bottomNav,body.view-mode .pp-mobile-backbar,body.view-mode #debugBar,body.view-mode #statusBanner{display:none!important;}
+body.view-mode .ds-header,body.view-mode #debugBar,body.view-mode #statusBanner{display:none!important;}
 body.view-mode #mainWrap{margin-left:0!important;}
 body.view-mode #content{padding:0;max-width:none;}
 .view-page{background:#f4f5f7;min-height:100vh;padding:20px 16px 60px;}
@@ -462,17 +398,26 @@ body.view-mode #content{padding:0;max-width:none;}
 @keyframes view-skel-shimmer{0%{background-position:100% 50%;}100%{background-position:0 50%;}}
 @media(min-width:768px){.view-page{padding:40px 20px 80px;}}
 </style>
+<link rel="stylesheet" href="css/suite-header.css?v=1">
+<style>:root{--ds-accent:#43A047;}</style>
 </head>
 <body>
+<header class="ds-header">
+  <div class="ds-bar">
+    <a class="ds-title" href="#/dashboard">Dive<span>Practice</span></a>
+    <div class="ds-right">
+      <a class="ds-user" id="pp-user" href="#/profile" title="Your profile"></a>
+      <a href="hub.html" class="ds-hub">DiveCentral</a>
+    </div>
+  </div>
+  <nav class="ds-tabs" id="pp-tabs" aria-label="DivePractice"></nav>
+</header>
 <div id="app">
-  <nav id="sidebar"></nav>
   <div id="mainWrap">
     <div id="debugBar"></div>
-    <div class="pp-mobile-backbar"><a href="hub.html">⬡ DiveCentral</a></div>
     <div id="statusBanner"></div>
     <main><div id="content"><div class="pp-loading-overlay"><div class="pp-loading-spinner pp-loading-spinner-lg"></div><span>Loading your practice data…</span></div></div></main>
   </div>
-  <nav id="bottomNav" class="bottom-nav"></nav>
 </div>
 <div id="modalRoot"></div>
 
@@ -480,9 +425,10 @@ body.view-mode #content{padding:0;max-width:none;}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script>
 <script src="js/supabase.js?v=51"></script>
+<script src="js/suite-header.js?v=1"></script>
 <script src="js/auth.js?v=6"></script>
 <script src="js/skills.js?v=5"></script>
-<script src="js/app.js?v=14"></script>
+<script src="js/app.js?v=15"></script>
 
 <!-- PDF generation (practice plan report) — same libs as progress.html/stats.html -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -1294,21 +1240,13 @@ function categoryName(id){const c=DB.categories.find(c=>c.id===id);return c?c.na
 
 /* ============================= ROUTER / NAV ============================= */
 const NAV = [
-  {type:'link',route:'dashboard',label:'Dashboard',icon:'home'},
-  {type:'link',route:'builder',label:'Practice Builder',icon:'builder'},
-  {type:'link',route:'details',label:'Practice Details',icon:'details'},
-  {type:'link',route:'skills',label:'Skills',icon:'skill'},
-  {type:'link',route:'plans',label:'Practice Plans',icon:'plans'},
-  {type:'link',route:'templates',label:'Templates',icon:'duplicate'},
+  {type:'link',route:'dashboard',label:'Dashboard'},
+  {type:'link',route:'builder',label:'Practice Builder'},
+  {type:'link',route:'details',label:'Practice Details'},
+  {type:'link',route:'skills',label:'Skills'},
+  {type:'link',route:'plans',label:'Practice Plans'},
+  {type:'link',route:'templates',label:'Templates'},
 ];
-const BOTTOM_NAV = [
-  {route:'dashboard',label:'Dashboard',icon:'home'},
-  {route:'builder',label:'Builder',icon:'builder'},
-  {route:'details',label:'Details',icon:'details'},
-  {route:'skills',label:'Skills',icon:'skill'},
-  {route:'plans',label:'Plans',icon:'plans'},
-];
-
 function currentRoute(){
   const h=location.hash.replace(/^#\/?/,'');
   return h||'dashboard';
@@ -1316,44 +1254,11 @@ function currentRoute(){
 function navigate(route){location.hash='#/'+route;}
 
 function renderSidebar(){
-  const route=currentRoute();
-  const mainRoute=route.split('/')[0];
-  let html='';
-  html+=`<div class="brand" onclick="navigate('dashboard')">
-    <img class="brand-mark" src="assets/icons/diver-icon.svg" alt="">
-    <div><div class="brand-text">Dive<span>Practice</span></div><div class="brand-tagline">Practice Scheduler</div></div>
-  </div>`;
-  html+='<nav class="sidebar-nav">';
-  NAV.forEach(item=>{
-    const active=mainRoute===item.route;
-    html+=`<div class="nav-item ${active?'active':''}" onclick="navigate('${item.route}')"><span class="nav-icon">${ic(item.icon)}</span><span>${item.label}</span></div>`;
-  });
-  html+='</nav>';
-  html+=`<div class="sidebar-footer">
-    <div class="user-info-nav" style="cursor:pointer;" onclick="navigate('profile')" title="View profile">
-      <div class="avatar-sm">${(DB.coach.firstName[0]||'')+(DB.coach.lastName[0]||'')}</div>
-      <div style="min-width:0;flex:1;">
-        <div class="user-name-nav">${esc(DB.coach.firstName)} ${esc(DB.coach.lastName)}</div>
-        <div class="user-role-nav">Coach</div>
-      </div>
-      <span class="nav-icon" style="color:var(--text-secondary);flex-shrink:0;">→</span>
-    </div>
-    <a href="hub.html" class="nav-item" style="font-size:.85rem;color:var(--text-secondary);margin-bottom:6px;">
-      <span class="nav-icon">⬡</span><span>DiveCentral</span>
-    </a>
-    <button class="btn btn-ghost btn-sm" style="width:100%;" onclick="Auth.logout()">Sign Out</button>
-  </div>`;
-  document.getElementById('sidebar').innerHTML=html;
-
-  const bn=document.getElementById('bottomNav');
-  if(bn){
-    // Sidebar (and its coach-name-to-Profile link) is hidden on mobile —
-    // append a small avatar as its own bottom-nav item, on the right, so
-    // Profile is still one tap away.
-    const initials=(DB.coach.firstName[0]||'')+(DB.coach.lastName[0]||'');
-    bn.innerHTML=BOTTOM_NAV.map(l=>`<div class="bottom-nav-item ${mainRoute===l.route?'active':''}" onclick="navigate('${l.route}')"><span class="nav-icon">${ic(l.icon)}</span><span>${l.label}</span></div>`).join('')
-      + `<div class="bottom-nav-item ${mainRoute==='profile'?'active':''}" onclick="navigate('profile')" title="View profile"><span class="bottom-nav-avatar">${esc(initials)}</span><span>Profile</span></div>`;
-  }
+  const mainRoute=currentRoute().split('/')[0];
+  const nav=document.getElementById('pp-tabs');
+  nav.innerHTML=NAV.map(item=>`<a href="#/${item.route}" class="${mainRoute===item.route?'active':''}">${item.label}</a>`).join('');
+  SuiteHeader.setUser(document.getElementById('pp-user'),{first_name:DB.coach.firstName,full_name:`${DB.coach.firstName} ${DB.coach.lastName}`.trim()});
+  SuiteHeader.showActiveTab(nav);
 }
 
 

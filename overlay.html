@@ -8,24 +8,13 @@
   :root { --bg:#0f1419; --panel:#1a212b; --line:#2b3544; --text:#e6edf3; --muted:#8b98a9; --accent:#3aa0ff; --a:#38d6ff; --b:#ff6a4d; --ok:#2ecc71; --red:#E53935; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
-  header { padding:10px 18px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
-
-  /* DiveCentral-style wordmark */
-  .wordmark { font-size:20px; font-weight:800; letter-spacing:-0.02em; white-space:nowrap; line-height:1; }
-  .wordmark .dive { color:var(--text); }
-  .wordmark .overlay { color:var(--red); }
+  .toolbar { padding:10px 18px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
 
   .steps { display:flex; gap:6px; }
   .step { padding:5px 14px; border-radius:99px; border:1px solid var(--line); color:var(--muted); font-size:12px; cursor:default; user-select:none; transition:background .15s,color .15s; }
   .step.on { background:var(--accent); border-color:var(--accent); color:#04121f; font-weight:600; }
   .step.done { border-color:var(--ok); color:var(--ok); cursor:pointer; }
   .step.done:hover { background:rgba(46,204,113,.12); }
-
-  /* mode toggle */
-  .modetoggle { display:flex; gap:0; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
-  .modetoggle button { background:transparent; border:none; color:var(--muted); font:inherit; font-size:12px; font-weight:600; padding:5px 13px; cursor:pointer; transition:background .12s,color .12s; white-space:nowrap; }
-  .modetoggle button:hover { background:rgba(255,255,255,.06); }
-  .modetoggle button.sel { background:var(--accent); color:#04121f; }
 
   /* reset */
   .resetbtn { margin-left:auto; background:transparent; border:1px solid var(--line); color:var(--muted); font:inherit; font-size:12px; padding:5px 12px; border-radius:6px; cursor:pointer; transition:border-color .12s,color .12s; white-space:nowrap; }
@@ -90,25 +79,31 @@
   /* hide overlay-only controls in side-by-side mode */
   body.sbs .overlayOnly { display:none; }
 </style>
+<link rel="stylesheet" href="css/suite-header.css?v=1">
+<style>:root{--ds-accent:#E53935;--ds-bg:rgba(15,20,25,.95);--ds-line:#2b3544;}</style>
 </head>
 <body>
-<header>
-  <h1 class="wordmark"><span class="dive">Dive</span><span class="overlay">Overlay</span></h1>
+<header class="ds-header">
+  <div class="ds-bar">
+    <h1 class="ds-title">Dive<span>Overlay</span></h1>
+    <div class="ds-right">
+      <span class="ds-user" id="ov-user"></span>
+      <a href="hub.html" class="ds-hub">DiveCentral</a>
+    </div>
+  </div>
+  <nav class="ds-tabs" aria-label="Comparison mode">
+    <button id="modeOverlay" class="active" onclick="setCompareMode('overlay')">Overlay</button>
+    <button id="modeSide" onclick="setCompareMode('side')">Side by side</button>
+  </nav>
+</header>
 
+<div class="toolbar">
   <div class="steps">
     <span class="step on" id="st1">1 · Sync &amp; size</span>
     <span class="step" id="st2">2 · Overlay</span>
   </div>
-
-  <div class="modetoggle" title="Choose comparison mode">
-    <button id="modeOverlay" class="sel" onclick="setCompareMode('overlay')">⧉ Overlay</button>
-    <button id="modeSide"             onclick="setCompareMode('side')">⬛⬛ Side by side</button>
-  </div>
-
-  <button class="resetbtn" id="resetAll" title="Clear both videos and start over">↺ Reset</button>
-
-  <a href="hub.html" style="font-size:0.78rem;color:var(--muted);text-decoration:none;display:flex;align-items:center;gap:4px;padding:4px 8px;border-radius:6px;border:1px solid var(--line);">⬡ DiveCentral</a>
-</header>
+  <button class="resetbtn" id="resetAll" title="Clear both videos and start over">Reset</button>
+</div>
 
 <main>
   <section>
@@ -210,6 +205,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script>
 <script src="js/supabase.js?v=51"></script>
+<script src="js/suite-header.js?v=1"></script>
 <script src="js/auth.js?v=6"></script>
 
 <script>
@@ -218,6 +214,7 @@
   const profile = await Auth.init();
   if (!profile) return;
   Auth.requireRole(['coach', 'super_user']);
+  SuiteHeader.setUser(document.getElementById('ov-user'), profile);
 })();
 </script>
 
@@ -246,8 +243,8 @@
   /* ---------- compare mode toggle ---------- */
   window.setCompareMode = function(m) {
     compareMode = m;
-    $('modeOverlay').classList.toggle('sel', m === 'overlay');
-    $('modeSide').classList.toggle('sel', m === 'side');
+    $('modeOverlay').classList.toggle('active', m === 'overlay');
+    $('modeSide').classList.toggle('active', m === 'side');
     document.body.classList.toggle('sbs', m === 'side');
     $('sbsSetupHint').style.display = m === 'side' ? '' : 'none';
     const lockBtn = $('lock');

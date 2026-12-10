@@ -96,12 +96,21 @@ This has caused repeated bugs throughout development.
 
 | File | Version |
 |------|---------|
-| js/app.js | v=14 |
+| js/app.js | v=15 |
 | js/supabase.js | v=51 |
 | js/auth.js | v=6 |
 | js/skills.js | v=5 |
 | js/reports.js | v=12 |
-| css/styles.css | v=12 |
+| css/styles.css | v=13 |
+| js/suite-header.js | v=1 |
+| css/suite-header.css | v=1 |
+
+---
+
+## APP HEADER (every app)
+
+Title top left; user name then "DiveCentral" link top right; sliding text-only tabs underneath (no emojis,
+no sidebar, no bottom nav). Use the `.ds-*` classes in `css/suite-header.css` and `js/suite-header.js`.
 
 ---
 

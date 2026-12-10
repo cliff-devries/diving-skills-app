@@ -19,7 +19,7 @@
   --danger-dim:    rgba(224, 82, 82, 0.12);
 
   --nav-width:          240px;
-  --nav-bottom-height:  62px;
+  --nav-bottom-height:  0px;
 
   --radius-sm:  6px;
   --radius-md:  10px;
@@ -83,13 +83,10 @@ h4 { font-size: 0.95rem; font-weight: 600; }
 }
 
 @media (min-width: 768px) {
-  .main-content {
-    margin-left: var(--nav-width);
-    padding: 36px 40px;
-    padding-bottom: 36px;
-    max-width: calc(100vw - var(--nav-width));
-  }
+  .main-content { padding: 36px 40px; }
 }
+.ds-header ~ .app-wrapper { min-height: calc(100vh - 105px); }
+.ds-header ~ .app-wrapper > .main-content { min-height: 0; width: 100%; max-width: 1480px; margin: 0 auto; }
 
 .page-header {
   margin-bottom: 28px;
@@ -827,7 +824,7 @@ h4 { font-size: 0.95rem; font-weight: 600; }
 
 .skill-section-header {
   position: sticky;
-  top: 0;
+  top: calc(105px + env(safe-area-inset-top));
   z-index: 5;
   display: flex;
   align-items: center;

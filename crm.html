@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DiveDrills — CRM</title>
   <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
-  <link rel="stylesheet" href="css/styles.css?v=12">
+  <link rel="stylesheet" href="css/styles.css?v=13">
   <style>
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     @media (max-width: 480px) { .form-row { grid-template-columns: 1fr; } }
@@ -69,38 +69,10 @@
       --accent:       #2196F3;
       --accent-hover: #1e88e5;
       --accent-dim:   rgba(33, 150, 243, 0.12);
-      --dcrm-header-h: 60px;
       --dcrm-max: 1480px;
     }
     .btn-primary, .btn-primary:hover:not(:disabled) { color: #fff; }
-    .dcrm-header {
-      position: sticky; top: 0; z-index: 50;
-      background: rgba(15, 15, 15, 0.92);
-      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
-    }
-    .dcrm-header-inner {
-      max-width: var(--dcrm-max); margin: 0 auto; height: var(--dcrm-header-h);
-      padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    }
-    .dcrm-wordmark { font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; text-decoration: none; }
-    .dcrm-wordmark .dive { color: var(--text-primary); }
-    .dcrm-wordmark .crm  { color: var(--accent); }
-    .dcrm-wordmark .dive, .dcrm-wordmark .crm { transition: color .15s; }
-    .dcrm-wordmark:hover { text-decoration: none; }
-    .dcrm-wordmark:hover .dive { color: color-mix(in srgb, var(--text-primary) 70%, white); }
-    .dcrm-wordmark:hover .crm  { color: color-mix(in srgb, var(--accent) 70%, white); }
-    .dcrm-user { display: flex; align-items: center; gap: 12px; min-width: 0; }
-    .dcrm-coach { color: var(--text-secondary); font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .dcrm-tabs { max-width: var(--dcrm-max); margin: 0 auto; padding: 0 20px; display: flex; gap: 4px; overflow-x: auto; }
-    .dcrm-tabs a {
-      padding: 10px 14px 12px; color: var(--text-secondary); text-decoration: none;
-      font-weight: 600; font-size: 0.9rem; border-bottom: 2px solid transparent; transition: var(--transition);
-    }
-    .dcrm-tabs a:hover { color: var(--text-primary); }
-    .dcrm-tabs a.active { color: var(--accent); border-bottom-color: var(--accent); }
     .dcrm-main { max-width: var(--dcrm-max); margin: 0 auto; padding: 24px 20px 48px; }
-    .dcrm-bottom-nav { display: none; }
 
     .crm-contact-divers { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .crm-contact-diver {
@@ -281,22 +253,7 @@
     .ld-item-del:hover { color: var(--danger); }
 
     @media (max-width: 768px) {
-      .dcrm-tabs { display: none; }
-      .dcrm-header-inner { padding: 0 16px; }
-      .dcrm-coach { display: none; }
-      .dcrm-main { padding: 18px 16px calc(var(--nav-bottom-height) + 28px); }
-      .dcrm-bottom-nav {
-        display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
-        height: var(--nav-bottom-height); padding-bottom: env(safe-area-inset-bottom);
-        background: var(--bg-surface); border-top: 1px solid var(--border);
-      }
-      .dcrm-bottom-nav a {
-        flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-        color: var(--text-secondary); text-decoration: none; font-size: 0.68rem; font-weight: 600;
-      }
-      .dcrm-bottom-nav a span { font-size: 1.15rem; }
-      .dcrm-bottom-nav a.active { color: var(--accent); }
-
+      .dcrm-main { padding: 18px 16px 48px; }
       .kb-mobile-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
       .kb-mobile-title { font-weight: 800; font-size: 1.05rem; text-align: center; flex: 1; }
       .kb-board { display: block; overflow: visible; }
@@ -352,19 +309,20 @@
       .page-header .flex.gap-2 .btn-ghost { order: 1; flex: 1 1 0; min-width: 0; white-space: normal; }
     }
   </style>
+<link rel="stylesheet" href="css/suite-header.css?v=1">
+<style>:root{--ds-accent:#2196F3;}</style>
 </head>
 <body>
 
-<header class="dcrm-header">
-  <div class="dcrm-header-inner">
-    <a class="dcrm-wordmark" href="#dashboard" title="DiveCRM Dashboard"><span class="dive">Dive</span><span class="crm">CRM</span></a>
-    <div class="dcrm-user">
-      <a href="hub.html" style="font-size:0.8rem;color:var(--text-secondary);text-decoration:none;display:flex;align-items:center;gap:5px;padding:4px 8px;border-radius:6px;border:1px solid var(--border);" onmouseover="this.style.color='var(--text-primary)';this.style.borderColor='var(--text-secondary)'" onmouseout="this.style.color='var(--text-secondary)';this.style.borderColor='var(--border)'">⬡ DiveCentral</a>
-      <span class="dcrm-coach" id="dcrm-coach"></span>
-      <button class="btn btn-ghost btn-sm" onclick="Auth.logout()">Sign Out</button>
+<header class="ds-header">
+  <div class="ds-bar">
+    <a class="ds-title" href="#dashboard" title="DiveCRM Dashboard">Dive<span>CRM</span></a>
+    <div class="ds-right">
+      <span class="ds-user" id="dcrm-coach"></span>
+      <a href="hub.html" class="ds-hub">DiveCentral</a>
     </div>
   </div>
-  <nav class="dcrm-tabs" aria-label="DiveCRM">
+  <nav class="ds-tabs dcrm-tabs" aria-label="DiveCRM">
     <a href="#dashboard" data-view="dashboard">Dashboard</a>
     <a href="#leads" data-view="leads">Contacts</a>
     <a href="#services" data-view="services">Services</a>
@@ -567,17 +525,6 @@
 
   <section class="dcrm-view" id="view-lead" hidden></section>
 </main>
-
-<nav class="dcrm-bottom-nav" aria-label="DiveCRM">
-  <a href="#dashboard" data-view="dashboard"><span aria-hidden="true">🏠</span>Dashboard</a>
-  <a href="#leads" data-view="leads"><span aria-hidden="true">📇</span>Contacts</a>
-  <a href="#services" data-view="services"><span aria-hidden="true">🧾</span>Services</a>
-  <a href="#emails" data-view="emails"><span aria-hidden="true">✉️</span>Emails</a>
-  <a href="#activities" data-view="activities"><span aria-hidden="true">🕒</span>Activities</a>
-  <a href="#reports" data-view="reports"><span aria-hidden="true">📊</span>Reports</a>
-  <a href="#followup" data-view="followup"><span aria-hidden="true">✅</span>Follow-Up</a>
-</nav>
-
 
 <!-- ADD LEAD -->
 <div class="modal-overlay" id="add-modal">
@@ -797,8 +744,9 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script>
 <script src="js/supabase.js?v=51"></script>
+<script src="js/suite-header.js?v=1"></script>
 <script src="js/auth.js?v=6"></script>
-<script src="js/app.js?v=14"></script>
+<script src="js/app.js?v=15"></script>
 
 <script>
 /* CRM-PURE-START — no DOM access in this block; it is unit-tested in Node. */
@@ -1045,7 +993,7 @@ const esc = s => App.escHtml(s);
   if (!user) return;
   if (user.role !== 'coach') { window.location.href = '/login.html'; return; }
   currentUser = user;
-  document.getElementById('dcrm-coach').textContent = user.full_name || '';
+  SuiteHeader.setUser(document.getElementById('dcrm-coach'), user);
 
   window.addEventListener('hashchange', showView);
   showView();
@@ -1184,6 +1132,7 @@ function showView() {
   if (currentView !== 'lead') lastTabView = currentView;
   VIEWS.forEach(v => { document.getElementById('view-' + v).hidden = v !== currentView; });
   document.querySelectorAll('[data-view]').forEach(a => a.classList.toggle('active', a.dataset.view === (currentView === 'lead' ? lastTabView : currentView)));
+  SuiteHeader.showActiveTab(document.querySelector('.dcrm-tabs'));
   if (currentView === 'reports') loadReports();
   if (currentView === 'services') renderServices();
   if (currentView === 'emails') { renderEmails(); loadEmailLog(); }

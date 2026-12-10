@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DiveDrills — Testing Session</title>
   <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
-  <link rel="stylesheet" href="css/styles.css?v=12">
+  <link rel="stylesheet" href="css/styles.css?v=13">
   <style>
     /* ---- Step 3: two-column testing layout ---- */
     #step-3.testing-step {
@@ -15,7 +15,7 @@
       display: grid;
       grid-template-columns: 150px 1fr;
       gap: 0;
-      height: 100vh;
+      height: calc(100vh - 105px);
       overflow: hidden;
       border: 1px solid #2e2e2e;
       border-radius: 12px;
@@ -453,13 +453,13 @@
     /* Navigation guard modal buttons — large, easy poolside tap targets. */
     .nav-guard-btn { width: 100%; min-height: 48px; font-size: 0.95rem; }
 
-    /* Mobile: flex column, full height minus bottom nav */
+    /* Mobile: flex column, full height minus the header */
     @media (max-width: 768px) {
       .testing-layout {
         display: flex;
         flex-direction: column;
         grid-template-columns: unset;
-        height: calc(100dvh - var(--nav-bottom-height, 62px));
+        height: calc(100dvh - 105px - env(safe-area-inset-top));
         overflow: hidden;
         border: none;
         border-radius: 0;
@@ -670,6 +670,8 @@
       flex-wrap: wrap;
     }
   </style>
+<link rel="stylesheet" href="css/suite-header.css?v=1">
+<style>:root{--ds-accent:#00c9a7;}</style>
 </head>
 <body>
 
@@ -791,8 +793,9 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script>
 <script src="js/supabase.js?v=51"></script>
+<script src="js/suite-header.js?v=1"></script>
 <script src="js/auth.js?v=6"></script>
-<script src="js/app.js?v=14"></script>
+<script src="js/app.js?v=15"></script>
 
 <script>
   // =============================================
