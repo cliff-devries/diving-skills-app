@@ -881,7 +881,6 @@
     <a href="#assessments">Assessments</a>
     <a href="#roster">Roster</a>
     <a href="#coaches">Coaches</a>
-    <a href="#groups">Groups</a>
     <a href="#datacheck">Data Check</a>
   </nav>
 </header>
@@ -1270,17 +1269,6 @@
       <div class="cs-icon">🧑‍🏫</div>
       <h3>Coaches</h3>
       <p>Coaching staff directory, roles, certifications, and development goals.</p>
-    </div>
-  </div>
-
-  <!-- GROUPS -->
-  <div class="tab-panel" id="tab-groups">
-    <div id="grp-loading" class="dmgr-loading"><div class="spin"></div> Loading groups…</div>
-    <div id="grp-layout" class="grp-layout" style="display:none">
-      <nav class="grp-nav" id="grp-nav"></nav>
-      <div class="grp-panel" id="grp-panel">
-        <div class="grp-panel-placeholder">Select a group to view its roster.</div>
-      </div>
     </div>
   </div>
 
@@ -1895,7 +1883,7 @@ function renderIssues() {
 }
 
 /* ── Hash-based tab routing ─────────────────────────────── */
-const TABS = ['vision','traction','org-chart','processes','insights','assessments','roster','coaches','groups','datacheck'];
+const TABS = ['vision','traction','org-chart','processes','insights','assessments','roster','coaches','datacheck'];
 
 function showTab(hash) {
   const id = (hash || '').replace(/^#/, '') || 'vision';
@@ -1910,7 +1898,6 @@ function showTab(hash) {
   if (active === 'traction' && vtoData) initTraction();
   if (active === 'processes') initProcesses();
   if (active === 'roster') initRoster();
-  if (active === 'groups') initGroups();
   if (active === 'datacheck') initDataCheck();
 }
 
