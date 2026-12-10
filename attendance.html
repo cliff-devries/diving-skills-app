@@ -185,10 +185,11 @@ select.in{color-scheme:dark}
 .cal-day:hover{background:var(--surface-raised)}
 .cal-num{font-size:15px;font-weight:600;color:var(--muted)}
 .cal-day:hover .cal-num,.cal-day .cal-num{color:var(--text)}
-.cal-today{background:var(--surface-raised)}
+.cal-today{background:transparent;box-shadow:inset 0 0 0 2px var(--accent)}
 .cal-today .cal-num{color:var(--accent);font-weight:800}
 .cal-sel{background:var(--accent)!important}
 .cal-sel .cal-num{color:#fff!important}
+.cal-sel.cal-now{box-shadow:inset 0 0 0 2px var(--bg,#0f141c),inset 0 0 0 4px #fff}
 .cal-dot{display:block;width:5px;height:5px;border-radius:50%;margin-top:3px}
 
 /* ---- week strip (Attendance tab) ---- */
@@ -199,6 +200,8 @@ select.in{color-scheme:dark}
 .day-chip{flex:none;border:1.5px solid var(--border);border-radius:12px;background:var(--surface-raised);color:var(--muted);padding:8px 10px;min-width:46px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:border-color .15s,background .15s}
 .day-chip.today{border-color:var(--accent);color:var(--text)}
 .day-chip.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.day-chip.sel.now{box-shadow:inset 0 0 0 2px #fff}
+.day-chip.today{border-width:2px;padding:7.5px 1.5px}
 .gf-days{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .gf-day{flex:none;border:1.5px solid var(--border);border-radius:10px;background:var(--surface-raised);color:var(--muted);padding:7px 11px;font-size:.82rem;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:border-color .15s,background .15s,color .15s}
 .gf-day.on{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -615,7 +618,7 @@ function calMonth(gs,sel,todayStr){
       const isSel=ds===sel,isToday=ds===todayStr;
       const marked=gs.reduce((acc,g)=>{const c=counts(ds,g.id);return acc+groupDivers(g.id).length-c.none},0);
       const total=gs.reduce((acc,g)=>acc+groupDivers(g.id).length,0);
-      h+=`<button class="cal-cell cal-day${isSel?' cal-sel':''}${isToday&&!isSel?' cal-today':''}" data-act="attend-day" data-date="${ds}">
+      h+=`<button class="cal-cell cal-day${isSel?' cal-sel':''}${isSel&&isToday?' cal-now':''}${isToday&&!isSel?' cal-today':''}" data-act="attend-day" data-date="${ds}">
         <span class="cal-num">${parseInt(ds.slice(8),10)}</span>
         ${hasClass&&marked>0?`<span class="cal-dot" style="background:var(--accent)"></span>`:''}
         ${hasClass&&marked===0?`<span class="cal-dot" style="background:var(--border)"></span>`:''}
@@ -652,7 +655,7 @@ function vAttend(){
         const num=parseInt(d.slice(8),10);
         const isToday=d===todayStr;
         const isSel=d===sel;
-        h+=`<button class="day-chip${isSel?' sel':''}${isToday&&!isSel?' today':''}" data-act="attend-day" data-date="${d}">
+        h+=`<button class="day-chip${isSel?' sel':''}${isSel&&isToday?' now':''}${isToday&&!isSel?' today':''}" data-act="attend-day" data-date="${d}">
           <span class="day-dow">${DOW_ABBR[dd]}</span>
           <span class="day-num">${num}</span>
         </button>`;
@@ -1075,7 +1078,7 @@ document.addEventListener('change',e=>{
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
-console.info('[DiveAttendance] build 2026-12-10i no-sync-tag');
+console.info('[DiveAttendance] build 2026-12-10j today-ring');
 async function currentToken(force){
   try{
     const c=window.supabaseClient;
