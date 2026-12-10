@@ -503,6 +503,7 @@ function render(){
   else if(ui.view==='settings'){h=vSettings()}
   app.innerHTML=h;
   if(ui.view==='home'&&S.groups.length)addFab('+ Class','add-group');
+  if(ui.view==='students')addLinkFab('Add diver to CRM','crm.html#leads');
   updateSyncBadge();
   ensureHistory();
   const tab=NAV_TAB[ui.view]||'classes';
@@ -567,6 +568,7 @@ function render(){
     zone.addEventListener('touchend',onEnd,{passive:true});
   }
 }
+function addLinkFab(label,href){const a=document.createElement('a');a.className='fab';a.href=href;a.target='_blank';a.rel='noopener';a.textContent=label;a.style.textDecoration='none';document.body.appendChild(a)}
 function addFab(label,act){const b=document.createElement('button');b.className='fab';b.dataset.act=act;b.textContent=label;document.body.appendChild(b)}
 
 function vHome(){
@@ -753,7 +755,7 @@ function vDiver(){
 
 function vStudents(){
   const all=S.divers.filter(d=>d.active!==false).sort(byLast);
-  if(!all.length)return `<div class="empty"><div style="font-size:48px">👥</div><h2 style="margin:12px 0 8px">No students yet</h2><p>Open a class and use “Add a diver” to add students one at a time.</p><p style="margin-top:14px"><a class="dm-note" href="manager.html#roster" target="_blank" rel="noopener"><span class="grow">New diver not in DiveDrills yet? <b>Add them in DiveManager → Roster ↗</b></span></a></p></div>`;
+  if(!all.length)return `<div class="empty"><div style="font-size:48px">👥</div><h2 style="margin:12px 0 8px">No students yet</h2><p>Open a class and use “Add a diver” to add students one at a time.</p></div>`;
   const rows=all.map(d=>{
     const gs=d.groupIds.map(g=>grp(g)?.name).filter(Boolean);
     const st=diverStats(d.id,addDays(today(),-30),today(),null);
@@ -766,7 +768,7 @@ function vStudents(){
       <div style="text-align:right;font-size:13px;color:var(--muted)">${st.rate===null?'–':st.rate+'%'}<div style="font-size:11px">30-day</div></div>
     </div></div>`;
   }).join('');
-  return `<a class="dm-note" href="crm.html#leads" target="_blank" rel="noopener"><span class="grow">Diver missing? <b>Register them in the CRM ↗</b></span></a><div class="search-wrap"><input id="student-search" class="in search-in" type="search" placeholder="Search students…" autocomplete="off"></div>
+  return `<div class="search-wrap"><input id="student-search" class="in search-in" type="search" placeholder="Search students…" autocomplete="off"></div>
     <div class="h2"><span id="student-count">${all.length} active student${all.length===1?'':'s'}</span></div>${rows}`;
 }
 
@@ -1079,7 +1081,7 @@ document.addEventListener('change',e=>{
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
-console.info('[DiveAttendance] build 2026-12-10c classes-clean');
+console.info('[DiveAttendance] build 2026-12-10d students-fab');
 async function currentToken(force){
   try{
     const c=window.supabaseClient;
