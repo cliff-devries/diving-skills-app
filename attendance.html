@@ -23,9 +23,6 @@ button{cursor:pointer}
 .ib{background:transparent;border:0;color:var(--muted);font-size:22px;width:36px;height:36px;border-radius:8px;display:grid;place-items:center;flex:none}
 .ib:hover{background:var(--surface-raised);color:var(--text)}
 /* sync badge */
-#sync{font-size:11px;padding:3px 8px;border-radius:99px;background:rgba(255,255,255,.08);white-space:nowrap;color:var(--muted);flex:none}
-#sync.ok{background:rgba(67,160,71,.2);color:#6fcf73}
-#sync.err{background:rgba(229,57,53,.2);color:#ef5350}
 .back-link{font-size:13px;font-weight:600;color:var(--muted);text-decoration:none;white-space:nowrap;padding:4px 0}
 .back-link:hover{color:var(--text)}
 
@@ -268,7 +265,6 @@ select.in{color-scheme:dark}
 </style>
 <link rel="stylesheet" href="css/suite-header.css?v=1">
 <style>:root{--ds-accent:var(--accent);--ds-bg:rgba(13,17,23,.95);--ds-line:var(--border);}</style>
-<style>@media(max-width:600px){#sync{position:absolute;right:12px;top:calc(100% + 6px);background-color:#1c2230}}</style>
 </head>
 <body>
 
@@ -277,7 +273,6 @@ select.in{color-scheme:dark}
     <button class="ib" id="back" style="display:none" data-act="back" aria-label="Back">‹</button>
     <span class="ds-title" data-act="home-title" role="button" tabindex="0" aria-label="Go to today's attendance">Dive<span id="title-part">Attendance</span></span>
     <div class="ds-right">
-      <span id="sync" style="display:none"></span>
       <span class="ds-user" id="att-user"></span>
       <a href="hub.html" class="ds-hub">DiveCentral</a>
     </div>
@@ -1080,7 +1075,7 @@ document.addEventListener('change',e=>{
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
-console.info('[DiveAttendance] build 2026-12-10h today-btn');
+console.info('[DiveAttendance] build 2026-12-10i no-sync-tag');
 async function currentToken(force){
   try{
     const c=window.supabaseClient;
@@ -1169,12 +1164,7 @@ async function serverDiverByExt(ext){
   }catch(e){return null}
 }
 function setSync(s){syncState=s;updateSyncBadge()}
-function updateSyncBadge(){
-  const b=document.getElementById('sync');if(!configured()){b.style.display='none';return}
-  const n=unsentCount();b.style.display='';
-  if(n||syncState==='err'){b.className='err';b.textContent=n?`● ${n} not saved — retrying`:'● offline — retrying'}
-  else{b.className=syncState==='…'?'':'ok';b.textContent=syncState==='…'?'saving…':'● live'}
-}
+function updateSyncBadge(){}
 
 let ddRoster=null,ddRosterAt=0;
 async function loadDDRoster(force){
