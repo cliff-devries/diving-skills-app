@@ -400,9 +400,9 @@
         <div class="form-group">
           <label class="form-label">Sort</label>
           <select id="f-sort" class="form-select" onchange="onFilterChange()">
+            <option value="name">Name (A–Z)</option>
             <option value="newest">Newest first</option>
             <option value="followup">Follow-up date</option>
-            <option value="name">Name</option>
           </select>
         </div>
         <label class="crm-toggle">
@@ -982,7 +982,7 @@ let visibleCount = 100;
 let resultsGroup = 'source';
 let stageHistoryAll = null;
 const DEFAULT_SOURCES = ['Web Form', 'Email', 'Phone'];
-const filters = { search: '', stage: '', source: '', location: '', coach: '', archived: false, due: false, sort: 'newest' };
+const filters = { search: '', stage: '', source: '', location: '', coach: '', archived: false, due: false, sort: 'name' };
 let services = [];
 let servicesAvailable = false;
 let activitiesAll = null;
@@ -1059,6 +1059,19 @@ function leadName(l) {
   const c = l.contact || {};
   const p = [c.full_name, c.last_name].filter(Boolean).join(' ').trim();
   return p ? `${p} (parent)` : 'Unnamed lead';
+}
+function leadSortKey(l) {
+  const c = l.contact || {};
+  const diver = l.first_name || l.last_name;
+  const last = (diver ? l.last_name : c.last_name) || '';
+  const first = (diver ? l.first_name : c.full_name) || '';
+  return { named: !!(last || first), last: last.trim(), first: first.trim() };
+}
+function compareLeadNames(a, b) {
+  const ka = leadSortKey(a), kb = leadSortKey(b);
+  if (ka.named !== kb.named) return ka.named ? -1 : 1;
+  const opts = { sensitivity: 'base' };
+  return ka.last.localeCompare(kb.last, undefined, opts) || ka.first.localeCompare(kb.first, undefined, opts);
 }
 const CONTACT_PREFS = { email: 'Follow-up email', call: 'Follow-up call', email_list: 'Join the email list', bot: 'Talk with the bot' };
 const SOURCE_CHOICES = ['Internet search', 'Friend or family', 'Social media', 'School', 'Event or meet', 'Other'];
@@ -1453,7 +1466,7 @@ function filteredLeads() {
     return true;
   });
   if (filters.sort === 'name') {
-    out.sort((a, b) => App.compareNames(a, b));
+    out.sort(compareLeadNames);
   } else if (filters.sort === 'followup') {
     out.sort((a, b) => (a.follow_up_date || '9999-12-31').localeCompare(b.follow_up_date || '9999-12-31'));
   }
