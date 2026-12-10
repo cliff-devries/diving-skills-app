@@ -95,6 +95,8 @@ main{max-width:720px;margin:0 auto;padding:18px 20px calc(40px + env(safe-area-i
 .roll-head .rh-bar{width:6px;align-self:stretch;border-radius:4px;flex:none}
 .roll-head h2{margin:0;font-size:1.375rem;line-height:1.2}
 .roll-head .mute{font-size:13px;margin-top:2px}
+.tags{display:flex;gap:8px;justify-content:flex-end}
+.tag{min-width:30px;height:30px;padding:0 6px;box-sizing:border-box;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:15px;line-height:1}
 .rwrap{position:relative;overflow:hidden;border-radius:12px;margin-bottom:6px;background:transparent}
 .rwrap.sw{background:var(--A)}
 .rwrap .sdel{position:absolute;right:0;top:0;bottom:0;width:110px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px}
@@ -684,7 +686,7 @@ function vAttend(){
         <div class="att-bar"><i style="width:${pct}%;background:${g.color}"></i></div>
       </div>
       <div style="text-align:right;min-width:52px">
-        <div style="font-size:17px;font-weight:700;display:flex;gap:10px;justify-content:flex-end"><span style="color:var(--P)">${c.P}</span><span style="color:var(--A)">${c.A}</span></div>
+        <div class="tags"><span class="tag" style="background:var(--P)" title="Present">${c.P}</span><span class="tag" style="background:var(--A)" title="Absent">${c.A}</span></div>
       </div>
       <div class="arr">›</div>
     </div>`;
@@ -1078,7 +1080,7 @@ document.addEventListener('change',e=>{
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
-console.info('[DiveAttendance] build 2026-12-09l skip-this-practice');
+console.info('[DiveAttendance] build 2026-12-10a tally-tags');
 async function currentToken(force){
   try{
     const c=window.supabaseClient;
