@@ -717,7 +717,7 @@ function vRoll(){
     <div class="mute" style="font-size:12px">Adds them to today's attendance for this class without changing the class roster.</div>
     <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="session-note">${sn?'✎ Edit':'＋ Add'} class note</button></div></div>
     ${sn?`<div class="card" style="font-size:14px"><b>Class note:</b> ${esc(sn)}</div>`:''}
-    <div class="roll-foot noprint"><button class="btn" data-act="roll-cancel">Cancel</button><button class="btn dng" data-act="roll-clear">Clear attendance</button><button class="btn pri grow" data-act="roll-save">Save attendance</button></div>`;
+    <div class="roll-foot noprint"><button class="btn" data-act="roll-cancel">Cancel</button><button class="btn dng" data-act="roll-clear">Clear</button><button class="btn pri grow" data-act="roll-save">Save</button></div>`;
   return h;
 }
 
@@ -1080,7 +1080,7 @@ document.addEventListener('change',e=>{
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
-console.info('[DiveAttendance] build 2026-12-10a tally-tags');
+console.info('[DiveAttendance] build 2026-12-10b short-buttons');
 async function currentToken(force){
   try{
     const c=window.supabaseClient;
