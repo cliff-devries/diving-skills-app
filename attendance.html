@@ -295,7 +295,8 @@ select.in{color-scheme:dark}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script>
-<script src="js/supabase.js?v=53"></script>
+<script src="js/supabase.js?v=54"></script>
+<script src="js/diver-photo.js?v=1"></script>
 <script src="js/suite-header.js?v=1"></script>
 <script src="js/auth.js?v=6"></script>
 <script>
@@ -432,6 +433,7 @@ function setNote(date,g,d,note){
   const k=rkey(date,g,d),r=S.records[k]||{id:k,date,groupId:g,diverId:d,status:'',note:''};
   r.note=note;r.updatedAt=nowISO();S.records[k]=r;save();
 }
+const pic=(d,px)=>d.extId&&window.DiverPhoto?DiverPhoto.html(d.extId,d.name,px):'';
 function toast(msg){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--surface-raised);border:1px solid var(--border);color:var(--text);padding:10px 16px;border-radius:99px;z-index:300;font-size:14px';document.body.appendChild(t)}t.textContent=msg;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2200)}
 const isSkipped=r=>!!(r&&!r.status&&(r.flags||[]).includes('skip'));
 const hasMark=r=>!!(r&&(r.status||r.practice||r.note||(r.flags&&r.flags.length)));
@@ -700,7 +702,7 @@ function vRoll(){
     const sym=st==='P'?'✓':st==='A'?'✕':'';
     const mk=marks(r),tags=(makeup?`<span class="tg mk">Makeup · today only</span>`:'');
     return `<div class="rwrap" data-id="${d.id}" data-makeup="${makeup?1:0}"><div class="sdel">${makeup?'Remove':'Skip this practice'}</div><div class="rrow">
-      <div class="who"><div class="nm">${esc(d.name)}</div>${tags?`<div class="tags">${tags}</div>`:''}${mk?`<div class="mk-row">${mk}</div>`:''}</div>
+      ${pic(d,38)}<div class="who"><div class="nm">${esc(d.name)}</div>${tags?`<div class="tags">${tags}</div>`:''}${mk?`<div class="mk-row">${mk}</div>`:''}</div>
       <button class="more ${mk?'has':''}" data-act="roll-more" data-id="${d.id}" aria-label="More options for ${esc(d.name)}">⋯</button>
       <button class="tog ${st}" data-act="roll-toggle" data-id="${d.id}" aria-label="${esc(d.name)}: ${st?STATUS[st]:'unmarked'}${flagText(r)?', '+flagText(r):''} — tap to change">${sym}</button>
     </div></div>`}).join('');
@@ -813,7 +815,7 @@ function vRepStudent(){
   if(!diverId)return picker+`<div class="empty">Search for and select a student to view their attendance history.</div>`;
   const d=dvr(diverId);if(!d)return picker;
   const st=diverStats(d.id,from,to,null);
-  return picker+`<div class="card"><div class="row"><div class="ava">${esc(initials(d.name))}</div><div class="grow"><b>${esc(d.name)}</b><div class="mute">${d.groupIds.map(g=>esc(grp(g)?.name||'')).filter(Boolean).join(', ')||'No class'}</div></div></div>
+  return picker+`<div class="card"><div class="row">${pic(d,44)||`<div class="ava">${esc(initials(d.name))}</div>`}<div class="grow"><b>${esc(d.name)}</b><div class="mute">${d.groupIds.map(g=>esc(grp(g)?.name||'')).filter(Boolean).join(', ')||'No class'}</div></div></div>
     <div class="chips" style="margin-top:12px">${ORDER.map(s=>`<div class="chip"><b style="color:var(--${s})">${st.c[s]}</b><span>${STATUS[s]}</span></div>`).join('')}<div class="chip"><b>${st.rate===null?'–':st.rate+'%'}</b><span>Rate</span></div></div></div>
     <div class="h2">Session history</div><div class="card">${st.list.length?st.list.map(r=>`<div class="hist"><div class="sd ${r.status}">${r.status==='P'?'✓':r.status==='A'?'✕':''}</div><span class="hist-mk">${marks(r)}</span>
       <div class="grow"><div>${esc(fmtDate(r.date))}</div><div class="mute">${esc(grp(r.groupId)?.name||'')}${r.note?' · '+esc(r.note):''}</div></div></div>`).join(''):'<div class="mute" style="padding:12px 0">No attendance in this range.</div>'}</div>`;
@@ -1246,6 +1248,8 @@ window.addEventListener('beforeunload',e=>{if(unsentCount()){e.preventDefault();
   if(!profile)return; /* Auth.init redirects to login if not signed in */
   SuiteHeader.setUser(document.getElementById('att-user'),profile);
   if(!Auth.isCoachOrSuper(profile)){window.location.replace('/dashboard.html');return}
+  DiverPhoto.notify=m=>toast(m);
+  DiverPhoto.load();
   try{
     const {data:{session}}=await window.supabaseClient.auth.getSession();
     if(session){

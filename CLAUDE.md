@@ -97,12 +97,13 @@ This has caused repeated bugs throughout development.
 | File | Version |
 |------|---------|
 | js/app.js | v=15 |
-| js/supabase.js | v=53 |
+| js/supabase.js | v=54 |
 | js/auth.js | v=6 |
 | js/skills.js | v=5 |
 | js/reports.js | v=12 |
 | css/styles.css | v=13 |
 | js/suite-header.js | v=1 |
+| js/diver-photo.js | v=1 |
 | css/suite-header.css | v=1 |
 
 ---

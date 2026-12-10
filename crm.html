@@ -36,8 +36,11 @@
       color: var(--c); border: 1px solid var(--c); background: rgba(255,255,255,0.03);
     }
     .crm-row-actions { flex: 0 0 auto; }
+    .crm-row-ava { flex: none; padding-top: 1px; --dp-accent: #2196F3; }
+    .ld-photo { display: flex; gap: 14px; align-items: center; --dp-accent: #2196F3; }
+    .ld-photo-btns { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
     @media (max-width: 560px) {
-      .crm-row { flex-direction: column; }
+      .crm-row { flex-direction: row; }
       .crm-row-actions { width: 100%; }
       .crm-row-actions .btn { width: 100%; min-height: 40px; }
     }
@@ -746,7 +749,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script>
-<script src="js/supabase.js?v=53"></script>
+<script src="js/supabase.js?v=54"></script>
+<script src="js/diver-photo.js?v=1"></script>
 <script src="js/suite-header.js?v=1"></script>
 <script src="js/auth.js?v=6"></script>
 <script src="js/app.js?v=15"></script>
@@ -1115,6 +1119,7 @@ async function loadLeads() {
     leads = [];
     showSetupError(err);
   }
+  DiverPhoto.load();
   stageHistoryAll = null; statsExtra = null;
   renderAll();
   if (currentView === 'reports') loadReports();
@@ -1506,6 +1511,40 @@ function renderList() {
 
 function showMore() { visibleCount += 100; renderList(); }
 
+function leadAvatar(l, px, add) {
+  const d = [l.first_name, l.last_name].filter(Boolean).join(' ');
+  return DiverPhoto.html(l.converted_diver_id || '', d || leadName(l), px, { add: add && !!l.converted_diver_id });
+}
+
+function photoCardHtml(l) {
+  const id = l.converted_diver_id;
+  const has = id && DiverPhoto.has(id);
+  return `<div class="ld-card ld-photo" id="ld-photo-card">
+    ${leadAvatar(l, 88, false)}
+    <div class="ld-photo-btns">
+      ${id
+        ? `<button class="btn btn-secondary btn-sm" onclick="changeLeadPhoto('${id}')">📷 ${has ? 'Change photo' : 'Add photo'}</button>
+           ${has ? `<button class="btn btn-ghost btn-sm" onclick="removeLeadPhoto('${id}')">Remove photo</button>` : ''}`
+        : `<span class="text-secondary text-sm">Add the diver's first name to add a photo.</span>`}
+    </div>
+  </div>`;
+}
+
+function refreshPhotoCard() {
+  const el = document.getElementById('ld-photo-card');
+  const l = findLead(currentLeadId);
+  if (el && l) el.outerHTML = photoCardHtml(l);
+}
+
+async function changeLeadPhoto(id) {
+  if (await DiverPhoto.choose(id)) refreshPhotoCard();
+}
+
+async function removeLeadPhoto(id) {
+  if (!confirm('Remove this photo?')) return;
+  if (await DiverPhoto.remove(id)) refreshPhotoCard();
+}
+
 function rowHtml(l, today) {
   const c = l.contact || {};
   const due = isFollowUpDue(l, today);
@@ -1521,6 +1560,7 @@ function rowHtml(l, today) {
   if (c.do_not_contact) meta2.push(`<span class="crm-dnc">🚫 Do not contact</span>`);
   return `
     <div class="crm-row" onclick="openLead('${l.id}')">
+      <div class="crm-row-ava">${leadAvatar(l, 48, true)}</div>
       <div class="crm-row-main">
         <div class="crm-name">${esc(leadName(l))} ${stageBadge(l.stage)}</div>
         ${bits.length ? `<div class="crm-meta">${bits.join('')}</div>` : ''}
@@ -2030,7 +2070,7 @@ function renderLeadPage() {
     ${l.converted_diver_id && !isDiverLead(l) ? `<div class="crm-banner">📝 This diver's record is created. Edit name, birthdate and parent details here. Convert to Diver turns the same record into a DiveDrills diver, with nothing copied.</div>` : ''}
     ${isDiverLead(l) ? `<div class="crm-banner">✅ This diver is in DiveDrills. Edit name, birthdate and parent details here — they update the DiveDrills profile, DiveManager and Attendance automatically.</div>` : ''}
     <div class="ld-layout">
-      <aside class="ld-left">${detailEdit ? leftPanelEditHtml(l) : leftPanelReadHtml(l)}</aside>
+      <aside class="ld-left">${photoCardHtml(l)}${detailEdit ? leftPanelEditHtml(l) : leftPanelReadHtml(l)}</aside>
       <section class="ld-right">
         <div class="ld-tabs" role="tablist" style="justify-content:space-between;align-items:center">
           <div style="display:flex;gap:2px">

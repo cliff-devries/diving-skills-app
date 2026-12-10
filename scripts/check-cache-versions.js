@@ -15,6 +15,7 @@ const TRACKED = [
   { file: 'js/skills.js',    pattern: /js\/skills\.js\?v=(\d+)/g },
   { file: 'js/reports.js',   pattern: /js\/reports\.js\?v=(\d+)/g },
   { file: 'js/suite-header.js',   pattern: /js\/suite-header\.js\?v=(\d+)/g },
+  { file: 'js/diver-photo.js',    pattern: /js\/diver-photo\.js\?v=(\d+)/g },
   { file: 'css/suite-header.css', pattern: /css\/suite-header\.css\?v=(\d+)/g },
   { file: 'css/styles.css',  pattern: /css\/styles\.css\?v=(\d+)/g },
 ];

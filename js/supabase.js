@@ -1504,6 +1504,28 @@ const SupabaseDB = {
       .order('id'));
   },
 
+  // Diver photos (migration v99). Returns { profileId: { path, v } }; empty if v99
+  // has not been run, so the apps simply show initials.
+  async diverPhotoMap() {
+    try {
+      const rows = await this._crmFetchAll(() => this.db
+        .from('profiles')
+        .select('id, photo_path, photo_updated_at')
+        .not('photo_path', 'is', null)
+        .order('id'));
+      const map = {};
+      rows.forEach(r => { map[r.id] = { path: r.photo_path, v: r.photo_updated_at || '' }; });
+      return map;
+    } catch (err) {
+      return {};
+    }
+  },
+
+  async setDiverPhoto(profileId, path) {
+    const { error } = await this.db.rpc('set_diver_photo', { p_profile: profileId, p_path: path });
+    if (error) throw new Error(error.message);
+  },
+
   // Dashboard tallies: leads that entered Dropped/Quit since a date, and trial
   // activities logged since a date (both only newer than sinceIso).
   async crmGetDroppedSince(sinceIso) {
