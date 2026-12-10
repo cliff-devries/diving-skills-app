@@ -980,13 +980,14 @@ const SupabaseDB = {
     return data;
   },
 
-  // Total count of diver profiles in the club (all coaches' rosters combined).
+  // Current divers club-wide. Same rule as diver_counts() 'divedrills', which
+  // Data Check compares with CRM members.
   async getTotalDiverCount() {
     const { count, error } = await this.db
       .from('profiles')
       .select('id', { count: 'exact', head: true })
       .eq('role', 'diver')
-      .neq('status', 'prospect');
+      .not('status', 'in', '(prospect,inactive,rejected)');
     if (error) { console.error('[SupabaseDB] getTotalDiverCount:', error.message); return 0; }
     return count ?? 0;
   },
