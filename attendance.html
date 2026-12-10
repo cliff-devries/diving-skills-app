@@ -433,7 +433,7 @@ function setNote(date,g,d,note){
   const k=rkey(date,g,d),r=S.records[k]||{id:k,date,groupId:g,diverId:d,status:'',note:''};
   r.note=note;r.updatedAt=nowISO();S.records[k]=r;save();
 }
-const pic=(d,px)=>d.extId&&window.DiverPhoto?DiverPhoto.html(d.extId,d.name,px):'';
+const pic=(d,px)=>typeof DiverPhoto!=='undefined'?DiverPhoto.html(d.extId||'',d.name,px):'';
 function toast(msg){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--surface-raised);border:1px solid var(--border);color:var(--text);padding:10px 16px;border-radius:99px;z-index:300;font-size:14px';document.body.appendChild(t)}t.textContent=msg;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2200)}
 const isSkipped=r=>!!(r&&!r.status&&(r.flags||[]).includes('skip'));
 const hasMark=r=>!!(r&&(r.status||r.practice||r.note||(r.flags&&r.flags.length)));
