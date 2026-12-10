@@ -306,7 +306,8 @@ tbody tr:hover{background:var(--bg-surface-2);}
 .date-pill{width:44px;text-align:center;flex-shrink:0;}
 .date-pill .d{font-size:1.15rem;font-weight:700;line-height:1;color:var(--text-primary);}
 .date-pill .m{font-size:.68rem;text-transform:uppercase;color:var(--text-secondary);}
-.month-grid{display:grid;grid-template-columns:repeat(7,1fr);}
+.cal-scroll{overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;border:1px solid var(--border);border-radius:8px;}
+.month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));min-width:560px;}
 .month-grid .dow{background:var(--bg-surface-2);padding:10px;font-size:.7rem;font-weight:700;color:var(--text-secondary);text-align:center;border-bottom:1px solid var(--border);text-transform:uppercase;}
 .month-cell{min-height:96px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);padding:6px;position:relative;}
 .mini-cal-grid .month-cell:not(.blank){cursor:pointer;}
@@ -1557,7 +1558,7 @@ function mountMiniMonthCalendar(host){
         <h2 style="font-size:1rem;">${cur.toLocaleDateString('en-US',{month:'long',year:'numeric'})}</h2>
         <button class="btn btn-sm" id="miniCalNext">›</button>
       </div>
-      <div class="month-grid mini-cal-grid" style="border:1px solid var(--border);border-radius:8px;overflow:hidden;">
+      <div class="cal-scroll"><div class="month-grid mini-cal-grid">
         ${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<div class="dow">${d}</div>`).join('')}
         ${Array.from({length:startDow}).map(()=>`<div class="month-cell blank"></div>`).join('')}
         ${Array.from({length:daysInMonth}).map((_,i)=>{
@@ -1570,7 +1571,7 @@ function mountMiniMonthCalendar(host){
           </div>`;
         }).join('')}
         ${Array.from({length:trailingBlanks}).map(()=>`<div class="month-cell blank"></div>`).join('')}
-      </div>`;
+      </div></div>`;
     document.getElementById('miniCalPrev').onclick=()=>{cur=new Date(y,m-1,1);draw();};
     document.getElementById('miniCalNext').onclick=()=>{cur=new Date(y,m+1,1);draw();};
   }
