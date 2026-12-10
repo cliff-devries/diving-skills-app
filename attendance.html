@@ -576,12 +576,11 @@ function vHome(){
     <button class="btn pri" data-act="add-group">Create a class</button>
     <p class="mute" style="margin-top:24px">After creating a class, tap it to add divers one at a time — DiveDrills divers show up in the search.</p>
     <button class="btn" data-act="nav-settings" style="margin-top:8px">Open Settings</button></div>`;
-  return `<div class="h2">Classes</div><div class="mute" style="font-size:13px;margin:-4px 0 10px">Tap a class to edit it.</div>`+gs.map(g=>{
+  return `<div class="h2">Classes</div>`+gs.map(g=>{
     const n=groupDivers(g.id).length;
     return `<div class="cls" data-act="edit-group-home" data-id="${g.id}" role="button" aria-label="Edit ${esc(g.name)}">
       <div class="dot" style="background:${g.color}"></div>
-      <div class="grow"><b>${esc(g.name)}</b><span class="mute">${n} diver${n===1?'':'s'}${g.when?' · '+esc(g.when):''}</span></div>
-      <span class="mute" style="flex:none;font-size:14px">Edit ›</span></div>`}).join('');
+      <div class="grow"><b>${esc(g.name)}</b><span class="mute">${n} diver${n===1?'':'s'}${g.when?' · '+esc(g.when):''}</span></div></div>`}).join('');
 }
 
 function weekDays(anchor){
@@ -1080,7 +1079,7 @@ document.addEventListener('change',e=>{
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
-console.info('[DiveAttendance] build 2026-12-10b short-buttons');
+console.info('[DiveAttendance] build 2026-12-10c classes-clean');
 async function currentToken(force){
   try{
     const c=window.supabaseClient;
