@@ -97,7 +97,7 @@ This has caused repeated bugs throughout development.
 | File | Version |
 |------|---------|
 | js/app.js | v=15 |
-| js/supabase.js | v=51 |
+| js/supabase.js | v=53 |
 | js/auth.js | v=6 |
 | js/skills.js | v=5 |
 | js/reports.js | v=12 |

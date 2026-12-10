@@ -980,9 +980,10 @@ const SupabaseDB = {
     return data;
   },
 
-  // Current divers club-wide. Same rule as diver_counts() 'divedrills', which
-  // Data Check compares with CRM members.
+  // CRM members. The profile count is only a fallback for before v98 is run.
   async getTotalDiverCount() {
+    const members = await this.db.rpc('club_member_count');
+    if (!members.error) return members.data ?? 0;
     const { count, error } = await this.db
       .from('profiles')
       .select('id', { count: 'exact', head: true })
