@@ -194,7 +194,9 @@ select.in{color-scheme:dark}
 .cal-dot{display:block;width:5px;height:5px;border-radius:50%;margin-top:3px}
 
 /* ---- week strip (Attendance tab) ---- */
-.week-strip{display:flex;gap:6px;padding:12px 2px;overflow-x:auto;scrollbar-width:none}
+.week-strip{display:flex;padding:12px 0;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.week-page{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;gap:6px;padding:0 2px;box-sizing:border-box}
+.week-page .day-chip{flex:1;min-width:0;padding:8px 2px}
 .week-strip::-webkit-scrollbar{display:none}
 .day-chip{flex:none;border:1.5px solid var(--border);border-radius:12px;background:var(--surface-raised);color:var(--muted);padding:8px 10px;min-width:46px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:border-color .15s,background .15s}
 .day-chip.today{border-color:var(--accent);color:var(--text)}
@@ -521,13 +523,30 @@ function render(){
       });
     }
   }
+  if(ui.view==='attend')initWeekStrip();
+}
+function initWeekStrip(){
+  const st=document.getElementById('att-week-strip');
+  if(!st)return;
+  st.scrollLeft=2*st.clientWidth;
+  let t=null,done=false;
+  const settle=()=>{
+    if(done)return;
+    const k=Math.round(st.scrollLeft/st.clientWidth)-2;
+    if(!k)return;
+    done=true;
+    ui.attendDate=addDays(ui.attendDate||today(),k*7);
+    render();
+  };
+  st.addEventListener('scroll',()=>{clearTimeout(t);t=setTimeout(settle,120)},{passive:true});
+  st.addEventListener('scrollend',settle);
 }
 (function(){
   let sx=0,sy=0,ok=false;
   const zone=document.getElementById('app');
   zone.addEventListener('touchstart',e=>{
     const t=e.touches[0];sx=t.clientX;sy=t.clientY;
-    ok=ui.view==='attend'&&!e.target.closest('input,select,textarea');
+    ok=ui.view==='attend'&&ui.attendView==='month'&&!e.target.closest('input,select,textarea');
   },{passive:true});
   zone.addEventListener('touchend',e=>{
     if(!ok)return;ok=false;
@@ -627,18 +646,21 @@ function vAttend(){
   if(isMonth){
     h+=calMonth(gs,sel,todayStr);
   }else{
-    const days=weekDays(sel);
     h+=`<div class="week-strip" id="att-week-strip">`;
-    days.forEach(d=>{
-      const dd=dayOfWeek(d);
-      const num=parseInt(d.slice(8),10);
-      const isToday=d===todayStr;
-      const isSel=d===sel;
-      h+=`<button class="day-chip${isSel?' sel':''}${isToday&&!isSel?' today':''}" data-act="attend-day" data-date="${d}">
-        <span class="day-dow">${DOW_ABBR[dd]}</span>
-        <span class="day-num">${num}</span>
-      </button>`;
-    });
+    for(let k=-2;k<=2;k++){
+      h+=`<div class="week-page" data-k="${k}">`;
+      weekDays(addDays(sel,k*7)).forEach(d=>{
+        const dd=dayOfWeek(d);
+        const num=parseInt(d.slice(8),10);
+        const isToday=d===todayStr;
+        const isSel=d===sel;
+        h+=`<button class="day-chip${isSel?' sel':''}${isToday&&!isSel?' today':''}" data-act="attend-day" data-date="${d}">
+          <span class="day-dow">${DOW_ABBR[dd]}</span>
+          <span class="day-num">${num}</span>
+        </button>`;
+      });
+      h+=`</div>`;
+    }
     h+=`</div>`;
   }
   const showGs=gs.filter(g=>groupMeetsOn(g,sel));
@@ -1055,7 +1077,7 @@ document.addEventListener('change',e=>{
    Tables: att_groups, att_divers, att_records, att_sessions
    ===================================================================== */
 const configured=()=>S.sync.url&&S.sync.key&&S.sync.token;
-console.info('[DiveAttendance] build 2026-12-10f week-swipe');
+console.info('[DiveAttendance] build 2026-12-10g week-scroll');
 async function currentToken(force){
   try{
     const c=window.supabaseClient;
