@@ -793,6 +793,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script>
 <script src="js/supabase.js?v=54"></script>
+<script src="js/diver-photo.js?v=1"></script>
 <script src="js/suite-header.js?v=1"></script>
 <script src="js/auth.js?v=6"></script>
 <script src="js/app.js?v=15"></script>
@@ -852,6 +853,7 @@
       return;
     }
     currentUser = user;
+    DiverPhoto.load();
     App.renderNav(user);
     await loadStep1();
   })();
@@ -926,7 +928,7 @@
       return `
         <div class="search-result-row${already ? ' already-selected' : ''}"
           ${already ? '' : `onclick="addDiverToSession('${d.id}')"`}>
-          <div class="avatar-sm">${App.escHtml(initials)}</div>
+          ${DiverPhoto.html(d.id, d.full_name, 34)}
           <div class="search-result-info">
             <div class="search-result-name">${name}</div>
             <div class="search-result-badges">
@@ -984,7 +986,7 @@
       return `
         <div class="selected-diver-card">
           <div class="selected-diver-top">
-            <div class="avatar-sm">${App.escHtml(initials)}</div>
+            ${DiverPhoto.html(diver.id, diver.full_name, 34)}
             <div class="search-result-name" style="flex:1;min-width:0;">${name}</div>
             <button class="selected-diver-remove"
               onclick="removeDiverFromSession('${diver.id}')" aria-label="Remove">✕</button>
@@ -1036,7 +1038,7 @@
 
     const rows = divers.map(({ diver, selectedLevel }) => `
       <div class="list-item">
-        <div class="avatar-sm">${App.escHtml(Auth.getInitials(diver.full_name))}</div>
+        ${DiverPhoto.html(diver.id, diver.full_name, 34)}
         <div class="list-item-content">
           <div class="list-item-title">${App.escHtml(App.formatNameLastFirst(diver))}</div>
           <div class="list-item-subtitle">Testing Level ${selectedLevel}</div>
@@ -1085,7 +1087,7 @@
           <button class="diver-avatar-btn" id="diver-btn-${idx}"
             onclick="switchDiver(${idx})" aria-label="${App.escHtml(App.formatNameLastFirst(sd.diver))}">
             <div class="diver-avatar-wrap">
-              <div class="avatar-testing">${App.escHtml(initials)}</div>
+              ${DiverPhoto.html(sd.diver.id, sd.diver.full_name, 40)}
               <div class="diver-complete-badge">✓</div>
             </div>
             <div class="diver-name-small">${App.escHtml(firstName)}</div>
@@ -1702,7 +1704,7 @@
     document.getElementById('skill-list').innerHTML = `
       <div class="card" style="margin:16px;border-color:${borderColor}">
         <div class="flex items-center gap-3 mb-4">
-          <div class="avatar-sm">${App.escHtml(Auth.getInitials(sd.diver.full_name))}</div>
+          ${DiverPhoto.html(sd.diver.id, sd.diver.full_name, 34)}
           <div>
             <div style="font-weight:600">${App.escHtml(App.formatNameLastFirst(sd.diver))}</div>
             <div class="text-sm text-secondary">Level ${sd.level} · ${result.scoredCount} of ${result.total} skills tested</div>
@@ -1742,7 +1744,7 @@
         return `
           <a class="diver-result-card ${cardClass}" href="progress.html?diver=${encodeURIComponent(d.diver.id)}">
             <div class="flex items-center gap-3 mb-3">
-              <div class="avatar-sm">${App.escHtml(Auth.getInitials(d.diver.full_name))}</div>
+              ${DiverPhoto.html(d.diver.id, d.diver.full_name, 34)}
               <div>
                 <div style="font-weight:600">${App.escHtml(App.formatNameWithNickname(d.diver))}</div>
                 <div class="text-sm text-secondary">Level ${d.level}</div>

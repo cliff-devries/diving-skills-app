@@ -1363,6 +1363,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script>
 <script src="js/supabase.js?v=54"></script>
+<script src="js/diver-photo.js?v=1"></script>
 <script src="js/suite-header.js?v=1"></script>
 <script src="js/auth.js?v=6"></script>
 <script>
@@ -1374,6 +1375,7 @@
   if (user.role !== 'coach') { window.location.href = '/login.html'; return; }
   vtoCanEdit = user.email === 'devries.cliff@gmail.com' || user.is_super_user === true;
   SuiteHeader.setUser(document.getElementById('dmgr-coach'), user);
+  DiverPhoto.load();
   initManager();
 })();
 
@@ -2242,7 +2244,7 @@ function rosterRowHtml(d) {
   const group = d.diver_group || '—';
   const level = d.current_level != null ? 'Level ' + d.current_level : '—';
   return `<div class="roster-row" onclick="openEditDiver('${esc(d.id)}')">
-    <div class="roster-avatar">${initials}</div>
+    ${DiverPhoto.html(d.id, fullName, 42)}
     <div class="roster-info">
       <div class="roster-name">${esc(fullName)}</div>
       <div class="roster-meta">${esc(group)} · ${level}${age ? ' · Age ' + age : ''}</div>

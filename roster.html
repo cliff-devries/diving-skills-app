@@ -183,6 +183,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script>
 <script src="js/supabase.js?v=54"></script>
+<script src="js/diver-photo.js?v=1"></script>
 <script src="js/suite-header.js?v=1"></script>
 <script src="js/auth.js?v=6"></script>
 <script src="js/app.js?v=15"></script>
@@ -197,6 +198,7 @@
     if (!user) return;
     currentUser = user;
     Auth.requireRole('coach');
+    DiverPhoto.load();
     App.renderNav(user);
     if (user.is_super_user) document.getElementById('update-aqua-btn').hidden = false;
 
@@ -456,7 +458,7 @@
 
     return `
       <a class="diver-row" href="progress.html?diver=${diver.id}" id="diver-row-${diver.id}" style="flex-wrap:wrap" onclick="saveRosterScrollPosition()">
-        <div class="avatar avatar-md">${Auth.getInitials(diver.full_name)}</div>
+        ${DiverPhoto.html(diver.id, diver.full_name, 44)}
         <div class="list-item-content">
           <div class="list-item-title" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
             ${App.escHtml(App.formatNameWithNickname(diver))}
