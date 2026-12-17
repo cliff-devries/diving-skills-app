@@ -299,6 +299,8 @@
     .crm-map-table td, .crm-map-table th { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
     .crm-map-table select { width: 100%; }
     .crm-preview { overflow-x: auto; margin-bottom: 12px; }
+    .rc-title { font-size: 1rem; font-weight: 700; margin-bottom: 4px; }
+    .rc-flag { color: var(--pending, #f5a623); font-weight: 600; }
     .crm-results-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
     .crm-results-table th, .crm-results-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
     .crm-results-table th:first-child, .crm-results-table td:first-child { text-align: left; white-space: normal; }
@@ -425,6 +427,19 @@
     <div class="page-header">
       <h1>Reports</h1>
       <p>Which marketing sources and campaigns turn into divers.</p>
+    </div>
+    <div class="content-section" id="rc-section">
+      <h2 class="rc-title">Roster check: emails and AAU numbers</h2>
+      <p class="text-secondary text-sm mb-3">Download diver, parent, email and AAU number to compare with Zoho Campaigns and AAU. The file opens in Excel.</p>
+      <div class="flex gap-2 mb-3" style="flex-wrap:wrap;align-items:center">
+        <select id="rc-scope" class="form-input" style="width:auto" onchange="renderRosterCheck()">
+          <option value="members">Members</option>
+          <option value="members_grad">Members + graduated</option>
+          <option value="all_active">Everyone still in the pipeline or club</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="downloadRosterCheck()">⬇ Download CSV</button>
+      </div>
+      <div id="rc-body" class="text-secondary text-sm">Loading…</div>
     </div>
     <div class="content-section">
       <div class="flex gap-2 mb-3">
@@ -3234,7 +3249,71 @@ function renderActivities() {
 
 /* ---------- marketing results ---------- */
 
+/* ---------- roster check (diver, parent, email, AAU) ---------- */
+
+const RC_SCOPES = {
+  members:      l => l.stage === 'member',
+  members_grad: l => l.stage === 'member' || l.stage === 'graduated',
+  all_active:   l => !ARCHIVED_STAGES.has(l.stage),
+};
+
+function rosterCheckRows() {
+  const scope = (document.getElementById('rc-scope') || {}).value || 'members';
+  const keep = RC_SCOPES[scope] || RC_SCOPES.members;
+  return leads.filter(keep).map(l => {
+    const c = l.contact || {};
+    const diver = [l.first_name, l.last_name].filter(Boolean).join(' ');
+    const parent = [c.full_name, c.last_name].filter(Boolean).join(' ');
+    const email = (c.email || '').trim();
+    const aau = (l.aau_number || '').trim();
+    const issues = [];
+    if (!email) issues.push('No email');
+    if (!aau) issues.push('No AAU number');
+    else if (!l.onboard_aau) issues.push('AAU not marked current');
+    return {
+      diver: diver || leadName(l), parent, email, aau,
+      current: l.onboard_aau ? 'Yes' : 'No',
+      issues: issues.join('; '),
+      sort: [(l.last_name || c.last_name || '').toLowerCase(), (l.first_name || '').toLowerCase()],
+    };
+  }).sort((a, b) => a.sort[0].localeCompare(b.sort[0]) || a.sort[1].localeCompare(b.sort[1]));
+}
+
+function renderRosterCheck() {
+  const el = document.getElementById('rc-body');
+  if (!el) return;
+  const rows = rosterCheckRows();
+  if (!rows.length) { el.textContent = 'No one in this group yet.'; return; }
+  const noEmail = rows.filter(r => !r.email).length;
+  const noAau = rows.filter(r => !r.aau).length;
+  const notCurrent = rows.filter(r => r.aau && r.current !== 'Yes').length;
+  const bad = rows.filter(r => r.issues);
+  el.innerHTML = `
+    <div class="mb-3"><b>${rows.length}</b> divers · <b>${noEmail}</b> missing an email · <b>${noAau}</b> missing an AAU number · <b>${notCurrent}</b> with an AAU number not marked current</div>
+    ${bad.length ? `<div style="overflow-x:auto"><table class="crm-results-table">
+      <thead><tr><th>Diver</th><th>Parent</th><th>Email</th><th>AAU number</th><th>Needs attention</th></tr></thead>
+      <tbody>${bad.map(r => `<tr><td>${esc(r.diver)}</td><td>${esc(r.parent)}</td><td>${esc(r.email)}</td><td>${esc(r.aau)}</td><td class="rc-flag">${esc(r.issues)}</td></tr>`).join('')}</tbody>
+    </table></div>` : '<div>Everyone has an email and a current AAU number.</div>'}
+    <p class="text-xs mt-2">"AAU current" comes from the "AAU membership current" box in each diver's onboarding checklist. The download lists everyone in this group, not just these rows.</p>`;
+}
+
+function downloadRosterCheck() {
+  const rows = rosterCheckRows();
+  if (!rows.length) { App.showToast('Nothing to download for this group', 'error'); return; }
+  const lines = [['Diver name', 'Parent name', 'Parent email', 'AAU number', 'AAU current', 'Needs attention'].map(csvCell).join(',')];
+  rows.forEach(r => lines.push([r.diver, r.parent, r.email, r.aau, r.current, r.issues].map(csvCell).join(',')));
+  const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `roster-check-${todayLocal()}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
 async function loadReports() {
+  renderRosterCheck();
   if (!stageHistoryAll) {
     document.getElementById('results-body').textContent = 'Loading…';
     try { stageHistoryAll = await SupabaseDB.crmGetAllStageHistory(); }
