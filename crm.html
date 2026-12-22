@@ -410,9 +410,6 @@
             <option value="followup">Follow-up date</option>
           </select>
         </div>
-        <label class="crm-toggle">
-          <input type="checkbox" id="f-archived" onchange="onFilterChange()"> Show archived
-        </label>
       </div>
       <div id="crm-list">
         <div class="loading-overlay">
@@ -1001,7 +998,7 @@ let visibleCount = 100;
 let resultsGroup = 'source';
 let stageHistoryAll = null;
 const DEFAULT_SOURCES = ['Web Form', 'Email', 'Phone'];
-const filters = { search: '', stage: '', source: '', location: '', coach: '', archived: false, due: false, sort: 'name' };
+const filters = { search: '', stage: '', source: '', location: '', coach: '', due: false, sort: 'name' };
 let services = [];
 let servicesAvailable = false;
 let activitiesAll = null;
@@ -1293,7 +1290,7 @@ function renderKanbanStats(today) {
     <span class="kb-stat" style="cursor:default"><b>${trials}</b> trials this week</span>
     <button class="kb-stat" onclick="goToView('newthismonth')"><b>${newThisMonth}</b> new this month</button>
     <button class="kb-stat ${droppedList && droppedList.length ? 'warn' : ''}" onclick="goToView('droppedthismonth')"><b>${droppedThisMonth}</b> dropped this month</button>
-    <button class="kb-stat" onclick="showArchivedLeads()"><b>${leads.filter(l => ARCHIVED_STAGES.has(l.stage)).length}</b> archived</button>`;
+    <span class="kb-stat" style="cursor:default"><b>${leads.filter(l => ARCHIVED_STAGES.has(l.stage)).length}</b> dropped or no contact</span>`;
 }
 
 function kanbanCardHtml(l, today, color) {
@@ -1330,7 +1327,7 @@ function openKbLead(id) {
 }
 
 function openStageList(key) {
-  Object.assign(filters, { search: '', stage: key, source: '', location: '', coach: '', due: false, archived: ARCHIVED_STAGES.has(key) });
+  Object.assign(filters, { search: '', stage: key, source: '', location: '', coach: '', due: false });
   document.getElementById('f-search').value = '';
   ['f-source', 'f-location', 'f-coach'].forEach(id => { document.getElementById(id).value = ''; });
   syncControlValues();
@@ -1413,17 +1410,6 @@ function applyStatFilter(id) {
 
 function syncControlValues() {
   document.getElementById('f-stage').value = filters.stage;
-  document.getElementById('f-archived').checked = filters.archived;
-}
-
-function showArchivedLeads() {
-  filters.archived = true;
-  filters.due = false;
-  filters.stage = '';
-  syncControlValues();
-  visibleCount = 100;
-  renderList();
-  goToView('leads');
 }
 
 function fillSelect(id, firstLabel, values, current) {
@@ -1439,7 +1425,6 @@ function renderFilterOptions() {
   stageSel.innerHTML = `<option value="">All stages</option>` +
     STAGES.map(s => `<option value="${s.key}">${esc(s.code + ' · ' + s.label)}</option>`).join('');
   stageSel.value = filters.stage;
-  document.getElementById('f-archived').checked = filters.archived;
 
   const present = new Set(leads.map(l => sourceCategory(l.source)).filter(Boolean));
   const sources = SOURCE_CATEGORIES.filter(c => present.has(c) || DEFAULT_SOURCES.includes(c) || SOURCE_CHOICES.includes(c));
@@ -1461,12 +1446,8 @@ function onFilterChange() {
   filters.source   = document.getElementById('f-source').value;
   filters.location = document.getElementById('f-location').value;
   filters.coach    = document.getElementById('f-coach').value;
-  filters.archived = document.getElementById('f-archived').checked;
   filters.sort     = document.getElementById('f-sort').value;
   filters.due      = false;
-  // Picking an archived stage implies showing archived.
-  if (ARCHIVED_STAGES.has(filters.stage)) filters.archived = true;
-  if (!filters.archived && ARCHIVED_STAGES.has(filters.stage)) filters.stage = '';
   syncControlValues();
   visibleCount = 100;
   renderList();
@@ -1477,7 +1458,6 @@ function filteredLeads() {
   const today = todayLocal();
   const out = leads.filter(l => {
     if (filters.due && !isFollowUpDue(l, today)) return false;
-    if (!filters.archived && ARCHIVED_STAGES.has(l.stage)) return false;
     if (filters.stage && l.stage !== filters.stage) return false;
     if (filters.coach === 'none' ? l.assigned_coach_id : (filters.coach && l.assigned_coach_id !== filters.coach)) return false;
     if (filters.source && sourceCategory(l.source) !== filters.source) return false;
@@ -1624,7 +1604,7 @@ function requestStageChange(id, to) {
   } else {
     showConfirm({
       title: 'Change stage',
-      body: `Move <strong>${esc(leadName(l))}</strong> to <strong>${esc(label)}</strong>?${ARCHIVED_STAGES.has(to) ? '<br><span class="text-secondary text-sm">This moves the lead to Archived (Contacts → Show archived).</span>' : ''}`,
+      body: `Move <strong>${esc(leadName(l))}</strong> to <strong>${esc(label)}</strong>?${ARCHIVED_STAGES.has(to) ? '<br><span class="text-secondary text-sm">This takes the lead off the board. It stays under Contacts → All stages.</span>' : ''}`,
       confirmLabel: 'Confirm',
       onConfirm: () => changeStage(id, to),
     });
