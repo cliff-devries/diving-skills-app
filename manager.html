@@ -1375,6 +1375,10 @@ const DEFAULTS = {
       { name: 'Heather Kenyon' }, { name: 'Sam Martin' }, { name: 'Leslie Kotalik' },
       { name: 'Grace Devries' }, { name: 'Evie Siwik' },
     ]},
+    { title: 'Administration', role: 'Administration', people: [
+      { name: 'Becca Outterson', role: 'Financial Admin' },
+      { name: 'Lydia Benjamin', role: 'Social Media Manager' },
+    ]},
   ],
   three_year: {
     metrics: [
@@ -1420,6 +1424,11 @@ async function initManager() {
     console.error('VTO load failed', e);
     vtoData = { ...DEFAULTS };
     setStatus('error', 'Could not load — editing locally');
+  }
+  // A chart saved before the Administration level existed would otherwise never show it
+  if (Array.isArray(vtoData.org_chart) && vtoData.org_chart.length === 5 &&
+      !JSON.stringify(vtoData.org_chart).includes('Becca Outterson')) {
+    vtoData.org_chart = [...vtoData.org_chart, JSON.parse(JSON.stringify(DEFAULTS.org_chart[5]))];
   }
   bindOrgChart();
   bindTeam();
@@ -1921,7 +1930,7 @@ function renderOrgChart() {
   const levels = vtoData.org_chart || DEFAULTS.org_chart;
   const editing = orgEditing && vtoCanEdit;
   host.innerHTML = levels.map((lv, li) => {
-    const cls = 'ac-lvl-' + Math.max(1, 5 - li);
+    const cls = li >= 5 ? 'ac-lvl-admin' : 'ac-lvl-' + (5 - li);
     const header = editing
       ? `<div class="ac-level-edit">
            <input class="ac-input" data-f="title" data-li="${li}" value="${escAttr(lv.title)}" placeholder="Level title" aria-label="Level title">
@@ -1934,7 +1943,7 @@ function renderOrgChart() {
         return `<div class="ac-card">
           <div class="ac-avatar">${esc(orgInitials(pp.name))}</div>
           <div class="ac-name">${esc(pp.name)}</div>
-          <div class="ac-role">${esc(lv.role)}</div>
+          <div class="ac-role">${esc(pp.role || lv.role)}</div>
           ${pp.badge ? `<span class="ac-badge">${esc(pp.badge)}</span>` : ''}
         </div>`;
       }
@@ -1944,6 +1953,7 @@ function renderOrgChart() {
         <button class="ac-remove" data-act="remove" data-li="${li}" data-pi="${pi}" title="Remove" aria-label="Remove">×</button>
         <div class="ac-avatar">${esc(orgInitials(pp.name))}</div>
         <input class="ac-input" data-f="name" data-li="${li}" data-pi="${pi}" value="${escAttr(pp.name)}" placeholder="Name" aria-label="Name">
+        <input class="ac-input" data-f="role" data-li="${li}" data-pi="${pi}" value="${escAttr(pp.role || '')}" placeholder="${escAttr(lv.role || 'Role')} (or a specific title)" aria-label="Role">
         <input class="ac-input" data-f="badge" data-li="${li}" data-pi="${pi}" value="${escAttr(pp.badge || '')}" placeholder="Badge (optional, e.g. NCAA)" aria-label="Badge">
         <select class="ac-select" data-f="move" data-li="${li}" data-pi="${pi}" aria-label="Move to level">${moveOpts}</select>
       </div>`;
@@ -1981,7 +1991,7 @@ function bindOrgChart() {
         if (el.value.trim()) pp.badge = el.value; else delete pp.badge;
       } else {
         pp[el.dataset.f] = el.value;
-        el.closest('.ac-card').querySelector('.ac-avatar').textContent = orgInitials(el.value);
+        if (el.dataset.f === 'name') el.closest('.ac-card').querySelector('.ac-avatar').textContent = orgInitials(el.value);
       }
     }
     scheduleSave();
