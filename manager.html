@@ -502,6 +502,37 @@
     .ac-level-edit .ac-input { margin-top: 0; flex: 1 1 200px; }
     .vto-edit-btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 
+    /* ── Team tab ───────────────────────────────────────── */
+    .tm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; align-items: start; }
+    .tm-card { position: relative; background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--accent); border-radius: var(--radius); padding: 16px 18px; }
+    .tm-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .tm-avatar { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.95rem; font-weight: 800; flex-shrink: 0; background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent); }
+    .tm-name { font-size: 1rem; font-weight: 700; color: var(--text); }
+    .tm-role { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .tm-section { padding-top: 10px; margin-top: 10px; border-top: 1px solid var(--border); }
+    .tm-label { font-size: 0.68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+    .tm-line { font-size: 0.85rem; color: var(--text); word-break: break-word; }
+    .tm-line a { color: var(--accent); text-decoration: none; }
+    .tm-line a:hover { text-decoration: underline; }
+    .tm-none { font-size: 0.82rem; color: var(--muted); font-style: italic; }
+    .tm-certs, .tm-goals { margin: 0; padding: 0; list-style: none; }
+    .tm-certs li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.85rem; padding: 2px 0; }
+    .tm-cert-date { font-size: 0.74rem; color: var(--muted); }
+    .tm-cert-flag { font-size: 0.65rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 1px 7px; border-radius: 10px; }
+    .tm-cert-flag.soon { color: var(--gold); border: 1px solid var(--gold); }
+    .tm-cert-flag.expired { color: var(--orange); border: 1px solid var(--orange); }
+    .tm-goals li { position: relative; font-size: 0.85rem; padding: 2px 0 2px 14px; line-height: 1.45; }
+    .tm-goals li::before { content: ''; position: absolute; left: 0; top: 0.72em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+    .tm-cert-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+    .tm-cert-row .ac-input { margin-top: 0; }
+    .tm-cert-row .tm-cert-name { flex: 1 1 auto; min-width: 0; }
+    .tm-cert-row .tm-cert-datein { flex: 0 0 140px; }
+    .tm-cert-row .ac-remove { position: static; flex-shrink: 0; }
+    .tm-textarea { resize: none; overflow: hidden; min-height: 4.2em; line-height: 1.45; }
+    .tm-add-cert { margin-top: 8px; padding: 6px 12px; font-size: 0.75rem; }
+    .tm-add-member { margin-top: 16px; }
+    @media (max-width: 640px) { .tm-grid { grid-template-columns: 1fr; } .tm-cert-row { flex-wrap: wrap; } .tm-cert-row .tm-cert-datein { flex: 1 1 140px; } }
+
     @media (max-width: 640px) {
       .ac-cards { flex-direction: column; }
       .ac-card { max-width: 100%; }
@@ -905,7 +936,7 @@
     <a href="#insights">Insights</a>
     <a href="#assessments">Assessments</a>
     <a href="#roster">Roster</a>
-    <a href="#coaches">Coaches</a>
+    <a href="#team">Team</a>
     <a href="#datacheck">Data Check</a>
   </nav>
 </header>
@@ -1180,13 +1211,16 @@
     </div>
   </div>
 
-  <!-- COACHES -->
-  <div class="tab-panel" id="tab-coaches">
-    <div class="coming-soon">
-      <div class="cs-icon">🧑‍🏫</div>
-      <h3>Coaches</h3>
-      <p>Coaching staff directory, roles, certifications, and development goals.</p>
+  <!-- TEAM -->
+  <div class="tab-panel" id="tab-team">
+    <div class="ac-page-header">
+      <div>
+        <div class="ac-page-title">Team</div>
+        <div class="ac-page-sub">Coaches and staff — contact info, roles, certifications and goals</div>
+      </div>
+      <button class="vto-edit-btn" id="edit-btn-team" onclick="teamToggleEdit()">✏︎ Edit</button>
     </div>
+    <div id="team-root"></div>
   </div>
 
 </main>
@@ -1306,6 +1340,23 @@ const DEFAULTS = {
     proven_process: 'DiveDrills skills-based curriculum with structured level progression',
     guarantee:  'Every diver learns the fundamentals of springboard diving in their first session',
   },
+  team: [
+    { name: 'Cliff Devries',    role: 'Diving Director (Head Coach)' },
+    { name: 'Greg Brandes',     role: 'Assistant Diving Director' },
+    { name: 'Russ Kenyon',      role: 'Lead Diving Coach' },
+    { name: 'Jake Calus',       role: 'Lead Diving Coach' },
+    { name: 'Alyssa Wishart',   role: 'Diving Coach' },
+    { name: 'Erin Lyon',        role: 'Diving Coach' },
+    { name: 'Scott Horsington', role: 'Diving Coach' },
+    { name: 'Olivia Spinelli',  role: 'Diving Coach' },
+    { name: 'Heather Kenyon',   role: 'Assistant Diving Coach' },
+    { name: 'Sam Martin',       role: 'Assistant Diving Coach' },
+    { name: 'Leslie Kotalik',   role: 'Assistant Diving Coach' },
+    { name: 'Grace Devries',    role: 'Assistant Diving Coach' },
+    { name: 'Evie Siwik',       role: 'Assistant Diving Coach' },
+    { name: 'Becca Outterson',  role: 'Financial Admin' },
+    { name: 'Lydia Benjamin',   role: 'Social Media Manager' },
+  ],
   org_chart: [
     { title: 'Diving Director (Head Coach)', role: 'Diving Director', people: [
       { name: 'Cliff Devries' },
@@ -1371,6 +1422,7 @@ async function initManager() {
     setStatus('error', 'Could not load — editing locally');
   }
   bindOrgChart();
+  bindTeam();
   renderAll();
   document.getElementById('vto-loading').style.display = 'none';
   document.getElementById('vto-grid').style.display = '';
@@ -1699,6 +1751,154 @@ function vtoAddMetric() {
   document.getElementById('threeyear-body').querySelectorAll('.metric-label').at(-1)?.focus();
 }
 
+/* ── Team tab ───────────────────────────────────────────── */
+let teamEditing = false;
+let teamLoaded = false;
+let teamProfiles = [];
+
+function teamData() {
+  if (!vtoData.team || vtoData.team === DEFAULTS.team) {
+    vtoData.team = JSON.parse(JSON.stringify(DEFAULTS.team));
+  }
+  return vtoData.team;
+}
+
+function teamProfileEmail(name) {
+  const key = String(name || '').trim().toLowerCase();
+  if (!key) return '';
+  const hit = teamProfiles.find(c => (c.full_name || [c.first_name, c.last_name].filter(Boolean).join(' ')).trim().toLowerCase() === key);
+  return hit?.email || '';
+}
+
+function teamFmtDate(d) {
+  if (!d) return '';
+  const x = new Date(d + 'T00:00:00');
+  return isNaN(x) ? d : x.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function teamCertState(d) {
+  if (!d) return '';
+  const x = new Date(d + 'T00:00:00');
+  if (isNaN(x)) return '';
+  const days = Math.floor((x - new Date().setHours(0, 0, 0, 0)) / 864e5);
+  return days < 0 ? 'expired' : days <= 60 ? 'soon' : '';
+}
+
+async function initTeam() {
+  if (!teamLoaded) {
+    teamLoaded = true;
+    try { teamProfiles = await SupabaseDB.getActiveCoaches(); } catch (e) { console.error('[Team] coach emails failed:', e); }
+  }
+  renderTeam();
+}
+
+function renderTeam() {
+  const root = document.getElementById('team-root');
+  if (!root || !vtoData) return;
+  const team = vtoData.team || DEFAULTS.team;
+  const editing = teamEditing && vtoCanEdit;
+  const cards = team.map((m, mi) => {
+    const name = String(m.name || '').trim();
+    if (!editing && !name) return '';
+    const profEmail = teamProfileEmail(m.name);
+    const email = m.email || profEmail;
+    const certs = m.certs || [];
+    if (!editing) {
+      const contact = [
+        email ? `<div class="tm-line"><a href="mailto:${escAttr(email)}">${esc(email)}</a></div>` : '',
+        m.phone ? `<div class="tm-line"><a href="tel:${escAttr(String(m.phone).replace(/[^\d+]/g, ''))}">${esc(m.phone)}</a></div>` : '',
+      ].join('') || '<div class="tm-none">Not added yet</div>';
+      const certHtml = certs.filter(c => String(c.name || '').trim()).map(c => {
+        const st = teamCertState(c.expires);
+        const flag = st ? `<span class="tm-cert-flag ${st}">${st === 'expired' ? 'Expired' : 'Expires soon'}</span>` : '';
+        return `<li><span>${esc(c.name)}</span>${c.expires ? `<span class="tm-cert-date">exp. ${esc(teamFmtDate(c.expires))}</span>` : ''}${flag}</li>`;
+      }).join('');
+      const goals = String(m.goals || '').split('\n').map(g => g.trim()).filter(Boolean);
+      return `<div class="tm-card">
+        <div class="tm-head"><div class="tm-avatar">${esc(orgInitials(m.name))}</div>
+          <div><div class="tm-name">${esc(name)}</div><div class="tm-role">${esc(m.role || '')}</div></div></div>
+        <div class="tm-section"><div class="tm-label">Contact</div>${contact}</div>
+        <div class="tm-section"><div class="tm-label">Certifications</div>${certHtml ? `<ul class="tm-certs">${certHtml}</ul>` : '<div class="tm-none">None added yet</div>'}</div>
+        <div class="tm-section"><div class="tm-label">Goals</div>${goals.length ? `<ul class="tm-goals">${goals.map(g => `<li>${esc(g)}</li>`).join('')}</ul>` : '<div class="tm-none">None added yet</div>'}</div>
+      </div>`;
+    }
+    const certRows = certs.map((c, ci) => `<div class="tm-cert-row">
+        <input class="ac-input tm-cert-name" data-f="cert-name" data-mi="${mi}" data-ci="${ci}" value="${escAttr(c.name)}" placeholder="Certification" aria-label="Certification">
+        <input class="ac-input tm-cert-datein" type="date" data-f="cert-expires" data-mi="${mi}" data-ci="${ci}" value="${escAttr(c.expires || '')}" aria-label="Expiration date">
+        <button class="ac-remove" data-act="remove-cert" data-mi="${mi}" data-ci="${ci}" title="Remove certification" aria-label="Remove certification">×</button>
+      </div>`).join('');
+    return `<div class="tm-card">
+      <button class="ac-remove" data-act="remove-member" data-mi="${mi}" title="Remove" aria-label="Remove team member">×</button>
+      <div class="tm-head"><div class="tm-avatar">${esc(orgInitials(m.name))}</div><div style="flex:1;min-width:0;padding-right:18px">
+        <input class="ac-input" style="margin-top:0" data-f="name" data-mi="${mi}" value="${escAttr(m.name)}" placeholder="Name" aria-label="Name">
+        <input class="ac-input" data-f="role" data-mi="${mi}" value="${escAttr(m.role || '')}" placeholder="Role" aria-label="Role"></div></div>
+      <div class="tm-section"><div class="tm-label">Contact</div>
+        <input class="ac-input" type="email" data-f="email" data-mi="${mi}" value="${escAttr(m.email || '')}" placeholder="${escAttr(profEmail || 'Email')}" aria-label="Email">
+        <input class="ac-input" type="tel" data-f="phone" data-mi="${mi}" value="${escAttr(m.phone || '')}" placeholder="Phone" aria-label="Phone"></div>
+      <div class="tm-section"><div class="tm-label">Certifications</div>${certRows}
+        <button class="ac-add tm-add-cert" data-act="add-cert" data-mi="${mi}">+ Add certification</button></div>
+      <div class="tm-section"><div class="tm-label">Goals</div>
+        <textarea class="ac-input tm-textarea" rows="3" data-f="goals" data-mi="${mi}" placeholder="One goal per line" aria-label="Goals">${esc(m.goals || '')}</textarea></div>
+    </div>`;
+  }).join('');
+  root.innerHTML = `<div class="tm-grid">${cards}</div>` +
+    (editing ? '<button class="ac-add tm-add-member" data-act="add-member">+ Add team member</button>' : '');
+  if (editing) root.querySelectorAll('textarea').forEach(bindResize);
+}
+
+function teamToggleEdit() {
+  if (!vtoCanEdit) return;
+  teamEditing = !teamEditing;
+  const btn = document.getElementById('edit-btn-team');
+  btn.textContent = teamEditing ? '✓ Done' : '✏︎ Edit';
+  btn.classList.toggle('on', teamEditing);
+  renderTeam();
+}
+
+function bindTeam() {
+  const root = document.getElementById('team-root');
+  root.addEventListener('input', e => {
+    const el = e.target.closest('[data-f]');
+    if (!el || !vtoCanEdit) return;
+    const m = teamData()[+el.dataset.mi];
+    const f = el.dataset.f;
+    if (f === 'cert-name' || f === 'cert-expires') {
+      m.certs[+el.dataset.ci][f === 'cert-name' ? 'name' : 'expires'] = el.value;
+    } else {
+      m[f] = el.value;
+      if (f === 'name') el.closest('.tm-card').querySelector('.tm-avatar').textContent = orgInitials(el.value);
+    }
+    scheduleSave();
+  });
+  root.addEventListener('click', e => {
+    const btn = e.target.closest('[data-act]');
+    if (!btn || !vtoCanEdit) return;
+    const team = teamData();
+    const mi = +btn.dataset.mi;
+    const act = btn.dataset.act;
+    if (act === 'add-member') {
+      team.push({ name: '', role: '' });
+      renderTeam();
+      const cards = root.querySelectorAll('.tm-card');
+      cards[cards.length - 1]?.querySelector('[data-f="name"]')?.focus();
+    } else if (act === 'remove-member') {
+      const m = team[mi];
+      if (String(m.name || '').trim() && !confirm('Remove ' + m.name + ' from the team?')) return;
+      team.splice(mi, 1);
+      renderTeam();
+    } else if (act === 'add-cert') {
+      (team[mi].certs = team[mi].certs || []).push({ name: '', expires: '' });
+      renderTeam();
+      const rows = root.querySelectorAll('.tm-card')[mi].querySelectorAll('.tm-cert-row');
+      rows[rows.length - 1]?.querySelector('[data-f="cert-name"]')?.focus();
+    } else if (act === 'remove-cert') {
+      team[mi].certs.splice(+btn.dataset.ci, 1);
+      renderTeam();
+    } else return;
+    scheduleSave();
+  });
+}
+
 /* ── Accountability chart ───────────────────────────────── */
 let orgEditing = false;
 
@@ -1936,10 +2136,11 @@ function renderIssues() {
 }
 
 /* ── Hash-based tab routing ─────────────────────────────── */
-const TABS = ['vision','traction','org-chart','processes','insights','assessments','roster','coaches','datacheck'];
+const TABS = ['vision','traction','org-chart','processes','insights','assessments','roster','team','datacheck'];
 
 function showTab(hash) {
-  const id = (hash || '').replace(/^#/, '') || 'vision';
+  let id = (hash || '').replace(/^#/, '') || 'vision';
+  if (id === 'coaches') id = 'team';
   const active = TABS.includes(id) ? id : 'vision';
   document.querySelectorAll('.dmgr-tabs a').forEach(a => {
     a.classList.toggle('active', a.getAttribute('href') === '#' + active);
@@ -1951,6 +2152,7 @@ function showTab(hash) {
   if (active === 'traction' && vtoData) initTraction();
   if (active === 'processes') initProcesses();
   if (active === 'roster') initRoster();
+  if (active === 'team') initTeam();
   if (active === 'datacheck') initDataCheck();
 }
 
