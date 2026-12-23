@@ -1099,22 +1099,22 @@
         <button class="proc-area-btn active" data-area="administration">
           <span class="proc-area-icon">🏛️</span>
           <span class="proc-area-label">Administration</span>
-          <span class="proc-area-count" id="cnt-administration">8</span>
+          <span class="proc-area-count" id="cnt-administration">11</span>
         </button>
         <button class="proc-area-btn" data-area="training">
           <span class="proc-area-icon"><img src="assets/icons/diver-icon.svg" alt="" style="width:22px;height:auto;vertical-align:middle"></span>
           <span class="proc-area-label">Diver Training</span>
-          <span class="proc-area-count" id="cnt-training">10</span>
+          <span class="proc-area-count" id="cnt-training">8</span>
         </button>
         <button class="proc-area-btn" data-area="competition">
           <span class="proc-area-icon">🏆</span>
           <span class="proc-area-label">Competition</span>
-          <span class="proc-area-count" id="cnt-competition">7</span>
+          <span class="proc-area-count" id="cnt-competition">8</span>
         </button>
         <button class="proc-area-btn" data-area="marketing">
           <span class="proc-area-icon">📣</span>
           <span class="proc-area-label">Marketing &amp; Sales</span>
-          <span class="proc-area-count" id="cnt-marketing">6</span>
+          <span class="proc-area-count" id="cnt-marketing">4</span>
         </button>
         <button class="proc-area-btn" data-area="finance">
           <span class="proc-area-icon">💰</span>
@@ -2950,7 +2950,15 @@ const PROC_DATA = {
 let procActiveArea = 'administration';
 let procActiveId   = null;
 
+function procUpdateCounts() {
+  Object.keys(PROC_DATA).forEach(k => {
+    const el = document.getElementById('cnt-' + k);
+    if (el) el.textContent = PROC_DATA[k].procedures.reduce((n, p) => n + 1 + (p.children ? p.children.length : 0), 0);
+  });
+}
+
 function initProcesses() {
+  procUpdateCounts();
   document.querySelectorAll('.proc-area-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       procActiveArea = btn.dataset.area;
