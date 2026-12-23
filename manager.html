@@ -477,6 +477,31 @@
       background: var(--raised); color: var(--muted); border: 1px solid var(--border);
     }
 
+    .ac-card.editing { max-width: 260px; padding-top: 28px; }
+    .ac-input, .ac-select {
+      width: 100%; box-sizing: border-box; display: block;
+      background: var(--raised); border: 1px solid var(--border); border-radius: 6px;
+      color: var(--text); -webkit-text-fill-color: var(--text);
+      font: inherit; font-size: 0.85rem; padding: 6px 8px; margin-top: 6px; outline: none;
+    }
+    .ac-input:focus, .ac-select:focus { border-color: var(--accent); }
+    .ac-input::placeholder { color: var(--muted); -webkit-text-fill-color: var(--muted); }
+    .ac-remove {
+      position: absolute; top: 6px; right: 8px; background: none; border: none;
+      color: var(--muted); cursor: pointer; font-size: 1.15rem; line-height: 1; padding: 2px 6px;
+    }
+    .ac-remove:hover { color: var(--orange); }
+    .ac-add {
+      align-self: center; background: none; border: 1px dashed var(--border);
+      color: var(--muted); border-radius: var(--radius); cursor: pointer;
+      font-size: 0.8rem; font-weight: 600; padding: 10px 16px;
+      transition: border-color .12s, color .12s;
+    }
+    .ac-add:hover { border-color: var(--accent); color: var(--accent); }
+    .ac-level-edit { display: flex; gap: 8px; flex: 1; flex-wrap: wrap; }
+    .ac-level-edit .ac-input { margin-top: 0; flex: 1 1 200px; }
+    .vto-edit-btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+
     @media (max-width: 640px) {
       .ac-cards { flex-direction: column; }
       .ac-card { max-width: 100%; }
@@ -1027,118 +1052,10 @@
         <div class="ac-page-title">Accountability Chart</div>
         <div class="ac-page-sub">Upstate Diving coaching staff — roles and reporting structure</div>
       </div>
+      <button class="vto-edit-btn" id="edit-btn-org" onclick="orgToggleEdit()">✏︎ Edit</button>
     </div>
 
-    <div class="ac-levels">
-
-      <!-- LEVEL 5 — Diving Director -->
-      <div class="ac-level ac-lvl-5">
-        <div class="ac-level-header">
-          <span class="ac-level-title">Diving Director (Head Coach)</span>
-        </div>
-        <div class="ac-cards">
-          <div class="ac-card">
-            <div class="ac-avatar">CD</div>
-            <div class="ac-name">Cliff Devries</div>
-            <div class="ac-role">Diving Director</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- LEVEL 4 — Assistant Diving Director -->
-      <div class="ac-level ac-lvl-4">
-        <div class="ac-level-header">
-          <span class="ac-level-title">Assistant Diving Director</span>
-        </div>
-        <div class="ac-cards">
-          <div class="ac-card">
-            <div class="ac-avatar">GB</div>
-            <div class="ac-name">Greg Brandes</div>
-            <div class="ac-role">Assistant Diving Director</div>
-            <span class="ac-badge">NCAA</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- LEVEL 3 — Lead Diving Coach -->
-      <div class="ac-level ac-lvl-3">
-        <div class="ac-level-header">
-          <span class="ac-level-title">Lead Diving Coach</span>
-        </div>
-        <div class="ac-cards">
-          <div class="ac-card">
-            <div class="ac-avatar">RK</div>
-            <div class="ac-name">Russ Kenyon</div>
-            <div class="ac-role">Lead Diving Coach</div>
-          </div>
-          <div class="ac-card">
-            <div class="ac-avatar">JC</div>
-            <div class="ac-name">Jake Calus</div>
-            <div class="ac-role">Lead Diving Coach</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- LEVEL 2 — Diving Coach -->
-      <div class="ac-level ac-lvl-2">
-        <div class="ac-level-header">
-          <span class="ac-level-title">Diving Coach</span>
-        </div>
-        <div class="ac-cards">
-          <div class="ac-card">
-            <div class="ac-avatar">AW</div>
-            <div class="ac-name">Alyssa Wishart</div>
-            <div class="ac-role">Diving Coach</div>
-          </div>
-          <div class="ac-card">
-            <div class="ac-avatar">EL</div>
-            <div class="ac-name">Erin Lyon</div>
-            <div class="ac-role">Diving Coach</div>
-          </div>
-          <div class="ac-card">
-            <div class="ac-avatar">SH</div>
-            <div class="ac-name">Scott Horsington</div>
-            <div class="ac-role">Diving Coach</div>
-            <span class="ac-badge">NCAA</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- LEVEL 1 — Assistant Diving Coach -->
-      <div class="ac-level ac-lvl-1">
-        <div class="ac-level-header">
-          <span class="ac-level-title">Assistant Diving Coach</span>
-        </div>
-        <div class="ac-cards">
-          <div class="ac-card">
-            <div class="ac-avatar">HK</div>
-            <div class="ac-name">Heather Kenyon</div>
-            <div class="ac-role">Assistant Diving Coach</div>
-          </div>
-          <div class="ac-card">
-            <div class="ac-avatar">SM</div>
-            <div class="ac-name">Sam Martin</div>
-            <div class="ac-role">Assistant Diving Coach</div>
-          </div>
-          <div class="ac-card">
-            <div class="ac-avatar">LK</div>
-            <div class="ac-name">Leslie Kotalik</div>
-            <div class="ac-role">Assistant Diving Coach</div>
-          </div>
-          <div class="ac-card">
-            <div class="ac-avatar">GD</div>
-            <div class="ac-name">Grace Devries</div>
-            <div class="ac-role">Assistant Diving Coach</div>
-          </div>
-          <div class="ac-card">
-            <div class="ac-avatar">ES</div>
-            <div class="ac-name">Evie Siwik</div>
-            <div class="ac-role">Assistant Diving Coach</div>
-          </div>
-        </div>
-      </div>
-
-    </div><!-- /ac-levels -->
+    <div class="ac-levels" id="ac-levels"></div>
   </div>
 
   <!-- PROCESSES -->
@@ -1389,6 +1306,25 @@ const DEFAULTS = {
     proven_process: 'DiveDrills skills-based curriculum with structured level progression',
     guarantee:  'Every diver learns the fundamentals of springboard diving in their first session',
   },
+  org_chart: [
+    { title: 'Diving Director (Head Coach)', role: 'Diving Director', people: [
+      { name: 'Cliff Devries' },
+    ]},
+    { title: 'Assistant Diving Director', role: 'Assistant Diving Director', people: [
+      { name: 'Greg Brandes', badge: 'NCAA' },
+    ]},
+    { title: 'Lead Diving Coach', role: 'Lead Diving Coach', people: [
+      { name: 'Russ Kenyon' }, { name: 'Jake Calus' },
+    ]},
+    { title: 'Diving Coach', role: 'Diving Coach', people: [
+      { name: 'Alyssa Wishart' }, { name: 'Erin Lyon' }, { name: 'Scott Horsington', badge: 'NCAA' },
+      { name: 'Olivia Spinelli' },
+    ]},
+    { title: 'Assistant Diving Coach', role: 'Assistant Diving Coach', people: [
+      { name: 'Heather Kenyon' }, { name: 'Sam Martin' }, { name: 'Leslie Kotalik' },
+      { name: 'Grace Devries' }, { name: 'Evie Siwik' },
+    ]},
+  ],
   three_year: {
     metrics: [
       { label: 'Divers',        value: '120' },
@@ -1434,6 +1370,7 @@ async function initManager() {
     vtoData = { ...DEFAULTS };
     setStatus('error', 'Could not load — editing locally');
   }
+  bindOrgChart();
   renderAll();
   document.getElementById('vto-loading').style.display = 'none';
   document.getElementById('vto-grid').style.display = '';
@@ -1762,9 +1699,125 @@ function vtoAddMetric() {
   document.getElementById('threeyear-body').querySelectorAll('.metric-label').at(-1)?.focus();
 }
 
+/* ── Accountability chart ───────────────────────────────── */
+let orgEditing = false;
+
+function orgData() {
+  if (!vtoData.org_chart || vtoData.org_chart === DEFAULTS.org_chart) {
+    vtoData.org_chart = JSON.parse(JSON.stringify(DEFAULTS.org_chart));
+  }
+  return vtoData.org_chart;
+}
+
+function orgInitials(name) {
+  const w = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!w.length) return '?';
+  return ((w[0][0] || '') + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase();
+}
+
+function renderOrgChart() {
+  const host = document.getElementById('ac-levels');
+  if (!host || !vtoData) return;
+  const levels = vtoData.org_chart || DEFAULTS.org_chart;
+  const editing = orgEditing && vtoCanEdit;
+  host.innerHTML = levels.map((lv, li) => {
+    const cls = 'ac-lvl-' + Math.max(1, 5 - li);
+    const header = editing
+      ? `<div class="ac-level-edit">
+           <input class="ac-input" data-f="title" data-li="${li}" value="${escAttr(lv.title)}" placeholder="Level title" aria-label="Level title">
+           <input class="ac-input" data-f="role" data-li="${li}" value="${escAttr(lv.role)}" placeholder="Role shown on cards" aria-label="Role shown on cards">
+         </div>`
+      : `<span class="ac-level-title">${esc(lv.title)}</span>`;
+    const people = (lv.people || []).map((pp, pi) => {
+      if (!editing) {
+        if (!String(pp.name || '').trim()) return '';
+        return `<div class="ac-card">
+          <div class="ac-avatar">${esc(orgInitials(pp.name))}</div>
+          <div class="ac-name">${esc(pp.name)}</div>
+          <div class="ac-role">${esc(lv.role)}</div>
+          ${pp.badge ? `<span class="ac-badge">${esc(pp.badge)}</span>` : ''}
+        </div>`;
+      }
+      const moveOpts = levels.map((o, oi) =>
+        `<option value="${oi}"${oi === li ? ' selected' : ''}>${esc(o.role || o.title)}</option>`).join('');
+      return `<div class="ac-card editing">
+        <button class="ac-remove" data-act="remove" data-li="${li}" data-pi="${pi}" title="Remove" aria-label="Remove">×</button>
+        <div class="ac-avatar">${esc(orgInitials(pp.name))}</div>
+        <input class="ac-input" data-f="name" data-li="${li}" data-pi="${pi}" value="${escAttr(pp.name)}" placeholder="Name" aria-label="Name">
+        <input class="ac-input" data-f="badge" data-li="${li}" data-pi="${pi}" value="${escAttr(pp.badge || '')}" placeholder="Badge (optional, e.g. NCAA)" aria-label="Badge">
+        <select class="ac-select" data-f="move" data-li="${li}" data-pi="${pi}" aria-label="Move to level">${moveOpts}</select>
+      </div>`;
+    }).join('');
+    const add = editing
+      ? `<button class="ac-add" data-act="add" data-li="${li}">+ Add ${esc(lv.role || 'person')}</button>`
+      : '';
+    return `<div class="ac-level ${cls}">
+      <div class="ac-level-header">${header}</div>
+      <div class="ac-cards">${people}${add}</div>
+    </div>`;
+  }).join('');
+}
+
+function orgToggleEdit() {
+  if (!vtoCanEdit) return;
+  orgEditing = !orgEditing;
+  const btn = document.getElementById('edit-btn-org');
+  btn.textContent = orgEditing ? '✓ Done' : '✏︎ Edit';
+  btn.classList.toggle('on', orgEditing);
+  renderOrgChart();
+}
+
+function bindOrgChart() {
+  const host = document.getElementById('ac-levels');
+  host.addEventListener('input', e => {
+    const el = e.target.closest('[data-f]');
+    if (!el || !vtoCanEdit || el.tagName === 'SELECT') return;
+    const lv = orgData()[+el.dataset.li];
+    if (el.dataset.pi === undefined) {
+      lv[el.dataset.f] = el.value;
+    } else {
+      const pp = lv.people[+el.dataset.pi];
+      if (el.dataset.f === 'badge') {
+        if (el.value.trim()) pp.badge = el.value; else delete pp.badge;
+      } else {
+        pp[el.dataset.f] = el.value;
+        el.closest('.ac-card').querySelector('.ac-avatar').textContent = orgInitials(el.value);
+      }
+    }
+    scheduleSave();
+  });
+  host.addEventListener('change', e => {
+    const el = e.target.closest('select[data-f="move"]');
+    if (!el || !vtoCanEdit) return;
+    const chart = orgData();
+    const [pp] = chart[+el.dataset.li].people.splice(+el.dataset.pi, 1);
+    chart[+el.value].people.push(pp);
+    scheduleSave();
+    renderOrgChart();
+  });
+  host.addEventListener('click', e => {
+    const btn = e.target.closest('[data-act]');
+    if (!btn || !vtoCanEdit) return;
+    const chart = orgData();
+    const li = +btn.dataset.li;
+    if (btn.dataset.act === 'add') {
+      chart[li].people.push({ name: '' });
+      renderOrgChart();
+      host.querySelectorAll('.ac-level')[li].querySelector('.ac-card:last-of-type [data-f="name"]')?.focus();
+    } else if (btn.dataset.act === 'remove') {
+      const pp = chart[li].people[+btn.dataset.pi];
+      if (pp.name && !confirm('Remove ' + pp.name + ' from the chart?')) return;
+      chart[li].people.splice(+btn.dataset.pi, 1);
+      renderOrgChart();
+    } else return;
+    scheduleSave();
+  });
+}
+
 /* ── Render all (vision tab) ────────────────────────────── */
 function renderAll() {
   renderVision();
+  renderOrgChart();
   renderValues();
   renderFocus();
   renderTarget();
